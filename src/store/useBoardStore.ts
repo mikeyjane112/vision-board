@@ -1,0 +1,99 @@
+"use client";
+import { create } from "zustand";
+import Dexie, { type Table } from "dexie";
+import type { Board, BoardItem } from "@/lib/types";
+import { uid } from "@/lib/types";
+import { BACKGROUNDS, seedDemo } from "@/lib/data";
+
+class DB extends Dexie {
+  boards!: Table<Board, string>; items!: Table<BoardItem, string>; kv!: Table<{k:string;v:unknown}, string>;
+  constructor(){ super("vision-board"); this.version(1).stores({ boards:"id,updatedAt", items:"id,boardId", kv:"k" }); }
+}
+let db: DB | null = null;
+const getDb = () => { if (typeof window === "undefined") return null; db ??= new DB(); return db; };
+
+interface State {
+  boards: Board[]; items: BoardItem[]; loaded: boolean; savedAt: number | null; saving: boolean;
+  deleted: { board: Board; items: BoardItem[] } | null;
+  load: () => Promise<void>;
+  createBoard: (title?: string) => Board;
+  addBoardWithItems: (b: Board, items: BoardItem[]) => void;
+  renameBoard: (id: string, title: string) => void;
+  updateBoard: (id: string, patch: Partial<Board>) => void;
+  duplicateBoard: (id: string) => void;
+  deleteBoard: (id: string) => void;
+  undoDelete: () => void;
+  setItems: (boardId: string, items: BoardItem[]) => void;
+  upsertItem: (item: BoardItem) => void;
+  removeItem: (id: string) => void;
+  importBackup: (boards: Board[], items: BoardItem[], mode: "merge" | "replace") => void;
+  exportAll: () => string;
+  wipeAll: () => Promise<void>;
+}
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function persist(get: () => State, set: (p: Partial<State>) => void) {
+  set({ saving: true });
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const d = getDb(); if (!d) return;
+    const { boards, items } = get();
+    try {
+      await d.transaction("rw", d.boards, d.items, async () => {
+        await d.boards.clear(); await d.items.clear();
+        await d.boards.bulkPut(boards); if (items.length) await d.items.bulkPut(items);
+      });
+      set({ saving: false, savedAt: Date.now() });
+    } catch { set({ saving: false }); }
+  }, 450);
+}
+
+export const useBoardStore = create<State>((set, get) => {
+  const commit = (patch: Partial<State>) => { set(patch); persist(get, set); };
+  return {
+    boards: [], items: [], loaded: false, savedAt: null, saving: false, deleted: null,
+    load: async () => {
+      if (get().loaded) return;
+      const d = getDb();
+      try {
+        const [boards, items] = d ? await Promise.all([d.boards.toArray(), d.items.toArray()]) : [[], []];
+        if (boards.length) set({ boards: boards.sort((a,b)=>b.updatedAt-a.updatedAt), items, loaded: true });
+        else { const s = seedDemo(); set({ boards: [s.board], items: s.items, loaded: true }); persist(get, set); }
+      } catch { const s = seedDemo(); set({ boards: [s.board], items: s.items, loaded: true }); }
+    },
+    createBoard: (title = "Untitled board") => {
+      const now = Date.now();
+      const board: Board = { id: uid(), title, background: BACKGROUNDS[0], layout: "freeform", createdAt: now, updatedAt: now };
+      commit({ boards: [board, ...get().boards] }); return board;
+    },
+    addBoardWithItems: (b, items) => commit({ boards: [b, ...get().boards], items: [...get().items, ...items] }),
+    renameBoard: (id, title) => commit({ boards: get().boards.map(b => b.id === id ? { ...b, title: title.trim() || b.title, updatedAt: Date.now() } : b) }),
+    updateBoard: (id, patch) => commit({ boards: get().boards.map(b => b.id === id ? { ...b, ...patch, updatedAt: Date.now() } : b) }),
+    duplicateBoard: (id) => {
+      const src = get().boards.find(b => b.id === id); if (!src) return;
+      const now = Date.now(); const nid = uid();
+      const copy: Board = { ...src, id: nid, title: src.title + " copy", createdAt: now, updatedAt: now };
+      const items = get().items.filter(i => i.boardId === id).map(i => ({ ...i, id: uid(), boardId: nid }));
+      commit({ boards: [copy, ...get().boards], items: [...get().items, ...items] });
+    },
+    deleteBoard: (id) => {
+      const board = get().boards.find(b => b.id === id); if (!board) return;
+      const items = get().items.filter(i => i.boardId === id);
+      commit({ boards: get().boards.filter(b => b.id !== id), items: get().items.filter(i => i.boardId !== id), deleted: { board, items } });
+    },
+    undoDelete: () => { const d = get().deleted; if (!d) return; commit({ boards: [d.board, ...get().boards], items: [...get().items, ...d.items], deleted: null }); },
+    setItems: (boardId, items) => commit({ items: [...get().items.filter(i => i.boardId !== boardId), ...items],
+      boards: get().boards.map(b => b.id === boardId ? { ...b, updatedAt: Date.now() } : b) }),
+    upsertItem: (item) => { const rest = get().items.filter(i => i.id !== item.id); commit({ items: [...rest, { ...item, updatedAt: Date.now() }] }); },
+    removeItem: (id) => commit({ items: get().items.filter(i => i.id !== id) }),
+    importBackup: (boards, items, mode) => {
+      if (mode === "replace") { commit({ boards, items }); return; }
+      const remap = new Map<string, string>();
+      const newBoards = boards.map(b => { const nid = uid(); remap.set(b.id, nid); return { ...b, id: nid, updatedAt: Date.now() }; });
+      const newItems = items.map(i => ({ ...i, id: uid(), boardId: remap.get(i.boardId) ?? i.boardId }));
+      commit({ boards: [...newBoards, ...get().boards], items: [...get().items, ...newItems] });
+    },
+    exportAll: () => JSON.stringify({ app: "vision-board", version: 1, exportedAt: new Date().toISOString(), boards: get().boards, items: get().items }, null, 2),
+    wipeAll: async () => { const d = getDb(); if (d) await Promise.all([d.boards.clear(), d.items.clear(), d.kv.clear()]); set({ boards: [], items: [], deleted: null }); },
+  };
+});
+export const itemsFor = (items: BoardItem[], boardId: string) => items.filter(i => i.boardId === boardId).sort((a,b)=>a.z-b.z);

@@ -1,0 +1,65 @@
+"use client";
+/** Capacitor native helpers. Every call is guarded so web/PWA is unaffected. */
+import { Capacitor } from "@capacitor/core";
+export const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
+export async function initNative() {
+  if (!isNative()) return;
+  try {
+    const [{ StatusBar, Style }, { SplashScreen }, { App }] = await Promise.all([
+      import("@capacitor/status-bar"), import("@capacitor/splash-screen"), import("@capacitor/app")]);
+    await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    await StatusBar.setBackgroundColor({ color: "#fbf3e2" }).catch(() => {});
+    await SplashScreen.hide().catch(() => {});
+    App.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack || location.pathname !== "/") history.back(); else App.exitApp();
+    });
+  } catch { /* native shell still works without plugins */ }
+}
+export async function haptic() {
+  if (!isNative() || localStorage.getItem("vb-haptics") === "off") return;
+  try { const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+    await Haptics.impact({ style: ImpactStyle.Light }); } catch { /* ignore */ }
+}
+/** Share any file via the native sheet (Filesystem cache + Share). False on web. */
+export async function shareFileNative(blob: Blob, filename: string, title: string): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+      import("@capacitor/filesystem"), import("@capacitor/share")]);
+    const base64 = await new Promise<string>((res, rej) => { const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+    const written = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
+    await Share.share({ title, text: "My vision board ✨ Pin yours too!", files: [written.uri] });
+    return true;
+  } catch { return false; }
+}
+export const sharePngNative = shareFileNative;
+/** Daily affirmation via Capacitor Local Notifications (native only). */
+export async function scheduleDailyReminder(time: string, body: string): Promise<"native" | "web" | "denied"> {
+  const [hh, mm] = time.split(":").map(Number);
+  if (isNative()) {
+    try {
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      const perm = await LocalNotifications.requestPermissions();
+      if (perm.display !== "granted") return "denied";
+      await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }).catch(() => {});
+      const at = new Date(); at.setHours(hh || 8, mm || 0, 0, 0);
+      if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+      await LocalNotifications.schedule({ notifications: [{
+        id: 2027, title: "Vision Board 🌅", body, schedule: { at, every: "day", allowWhileIdle: true },
+      }] });
+      return "native";
+    } catch { return "denied"; }
+  }
+  if ("Notification" in window) {
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") { new Notification("Vision Board 🌅", { body }); return "web"; }
+    return "denied";
+  }
+  return "denied";
+}
+export async function cancelDailyReminder() {
+  if (!isNative()) return;
+  try { const { LocalNotifications } = await import("@capacitor/local-notifications");
+    await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }); } catch { /* ignore */ }
+}

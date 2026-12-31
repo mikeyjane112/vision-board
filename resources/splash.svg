@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732" width="2732" height="2732">
+  <title>Vision Board splash screen</title>
+  <defs>
+    <pattern id="washi" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <rect width="28" height="56" fill="#d48a8a"/>
+      <rect x="28" width="28" height="56" fill="#f2dda6"/>
+    </pattern>
+  </defs>
+  <!-- Cream paper -->
+  <rect width="2732" height="2732" fill="#f7eedb"/>
+  <!-- Centred scrapbook mark (same artwork as icon.svg, scaled up) -->
+  <g transform="translate(1366 1366) scale(1.45) translate(-512 -512)">
+    <rect x="120" y="120" width="784" height="784" rx="64" fill="#faf0dc" stroke="#c69a68" stroke-width="10"/>
+    <rect x="158" y="158" width="708" height="708" rx="42" fill="none" stroke="#b5522f" stroke-width="7" stroke-dasharray="28 20"/>
+    <rect x="362" y="84" width="300" height="70" fill="url(#washi)" opacity="0.95" transform="rotate(-2 512 119)"/>
+    <g fill="#3a2a1c">
+      <rect x="342" y="376" width="146" height="34"/>
+      <rect x="536" y="376" width="146" height="34"/>
+      <path d="M370 410 L466 692 H558 L654 410 H606 L512 598 L418 410 Z"/>
+    </g>
+    <rect x="504" y="348" width="16" height="82" fill="#8a5a32"/>
+    <circle cx="512" cy="302" r="54" fill="#b5522f"/>
+    <ellipse cx="512" cy="288" rx="16" ry="10" fill="#f7eedb"/>
+  </g>
+</svg>
