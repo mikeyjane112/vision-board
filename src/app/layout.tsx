@@ -7,6 +7,7 @@ const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const caveat = Caveat({ subsets: ["latin"], variable: "--font-hand" });
 const elite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-type" });
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vision-board.app"),
   title: { default: "Vision Board", template: "%s · Vision Board" },
   description: "A simple, offline-first vision board for notes, photos, goals, and stickers. Everything stays on your device.",
   manifest: "/manifest.webmanifest",

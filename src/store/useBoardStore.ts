@@ -16,6 +16,7 @@ interface State {
   boards: Board[]; items: BoardItem[]; loaded: boolean; savedAt: number | null; saving: boolean;
   saveError: string | null;
   deleted: { board: Board; items: BoardItem[] } | null;
+  deletedStack: Array<{ board: Board; items: BoardItem[] }>;
   replacedSnapshot: { boards: Board[]; items: BoardItem[] } | null;
   load: () => Promise<void>;
   flushPersist: () => Promise<void>;
@@ -23,6 +24,7 @@ interface State {
   addBoardWithItems: (b: Board, items: BoardItem[]) => void;
   renameBoard: (id: string, title: string) => void;
   updateBoard: (id: string, patch: Partial<Board>) => void;
+  toggleBoardPin: (id: string) => void;
   duplicateBoard: (id: string) => void;
   deleteBoard: (id: string) => void;
   undoDelete: () => void;
@@ -93,7 +95,7 @@ export const useBoardStore = create<State>((set, get) => {
   };
   bindFlushHooks(flushPersist);
   return {
-    boards: [], items: [], loaded: false, savedAt: null, saving: false, saveError: null, deleted: null, replacedSnapshot: null,
+    boards: [], items: [], loaded: false, savedAt: null, saving: false, saveError: null, deleted: null, deletedStack: [], replacedSnapshot: null,
     flushPersist,
     load: async () => {
       if (get().loaded) return;
@@ -115,6 +117,7 @@ export const useBoardStore = create<State>((set, get) => {
     addBoardWithItems: (b, items) => commit({ boards: [b, ...get().boards], items: [...get().items, ...items] }),
     renameBoard: (id, title) => commit({ boards: get().boards.map(b => b.id === id ? { ...b, title: title.trim() || b.title, updatedAt: Date.now() } : b) }),
     updateBoard: (id, patch) => commit({ boards: get().boards.map(b => b.id === id ? { ...b, ...patch, updatedAt: Date.now() } : b) }),
+    toggleBoardPin: (id) => commit({ boards: get().boards.map(b => b.id === id ? { ...b, pinned: !b.pinned, updatedAt: Date.now() } : b) }),
     duplicateBoard: (id) => {
       const src = get().boards.find(b => b.id === id); if (!src) return;
       const now = Date.now(); const nid = uid();
@@ -125,9 +128,22 @@ export const useBoardStore = create<State>((set, get) => {
     deleteBoard: (id) => {
       const board = get().boards.find(b => b.id === id); if (!board) return;
       const items = get().items.filter(i => i.boardId === id);
-      commit({ boards: get().boards.filter(b => b.id !== id), items: get().items.filter(i => i.boardId !== id), deleted: { board, items } });
+      const entry = { board, items };
+      const nextStack = [...get().deletedStack, entry].slice(-20);
+      commit({ boards: get().boards.filter(b => b.id !== id), items: get().items.filter(i => i.boardId !== id), deleted: entry, deletedStack: nextStack });
     },
-    undoDelete: () => { const d = get().deleted; if (!d) return; commit({ boards: [d.board, ...get().boards], items: [...get().items, ...d.items], deleted: null }); },
+    undoDelete: () => {
+      const stack = get().deletedStack;
+      const d = stack.length ? stack[stack.length - 1] : get().deleted;
+      if (!d) return;
+      const nextStack = stack.length ? stack.slice(0, -1) : [];
+      commit({
+        boards: [d.board, ...get().boards],
+        items: [...get().items, ...d.items],
+        deleted: nextStack.length ? nextStack[nextStack.length - 1] : null,
+        deletedStack: nextStack,
+      });
+    },
     undoReplace: () => { const snap = get().replacedSnapshot; if (!snap) return; commit({ boards: snap.boards, items: snap.items, replacedSnapshot: null }); },
     setItems: (boardId, items) => commit({ items: [...get().items.filter(i => i.boardId !== boardId), ...items],
       boards: get().boards.map(b => b.id === boardId ? { ...b, updatedAt: Date.now() } : b) }),
@@ -148,7 +164,7 @@ export const useBoardStore = create<State>((set, get) => {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       const d = getDb();
       if (d) await Promise.all([d.boards.clear(), d.items.clear(), d.kv.clear()]);
-      set({ boards: [], items: [], deleted: null, replacedSnapshot: null, saveError: null, saving: false });
+      set({ boards: [], items: [], deleted: null, deletedStack: [], replacedSnapshot: null, saveError: null, saving: false });
     },
   };
 });

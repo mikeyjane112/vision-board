@@ -61,14 +61,14 @@ export default function TemplatesPage() {
         {generated.map(({ template: t, lang }) => (
           <article
             key={t.id}
-            className="flex flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-4 card-shadow"
+            className="flex flex-col rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-4 card-shadow"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl" aria-hidden>{t.emoji}</span>
-                <div>
-                  <h2 className="font-display text-xl font-bold italic leading-tight">{t.title}</h2>
-                  <p className="text-xs text-[var(--muted)]">{t.subtitle}</p>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 text-2xl" aria-hidden>{t.emoji}</span>
+                <div className="min-w-0">
+                  <h2 className="font-display truncate text-xl font-bold italic leading-tight">{t.title}</h2>
+                  <p className="truncate text-xs text-[var(--muted)]">{t.subtitle}</p>
                 </div>
               </div>
               <button
@@ -80,10 +80,8 @@ export default function TemplatesPage() {
                 Use template
               </button>
             </div>
-            <div className="pointer-events-none max-h-[380px] overflow-hidden rounded-[22px]">
-              <div className="origin-top scale-[0.82] -mb-16">
-                <Renderer response={lang} library={visionLibrary} />
-              </div>
+            <div className="pointer-events-none overflow-hidden rounded-[22px]">
+              <Renderer response={lang} library={visionLibrary} />
             </div>
           </article>
         ))}

@@ -51,10 +51,10 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "build:android": "next build",
-    "cap:sync": "npm run build:android && npx cap sync android",
-    "cap:open": "npx cap open android",
-    "android:debug": "npm run assets:generate && npm run cap:sync && cd android && ./gradlew assembleDebug",
-    "android:release": "cd android && ./gradlew bundleRelease",
+    "cap:sync": "pnpm run build:android && pnpm exec cap sync android",
+    "cap:open": "pnpm exec cap open android",
+    "android:debug": "pnpm run assets:generate && pnpm run cap:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "pnpm run assets:generate && pnpm run cap:sync && cd android && ./gradlew bundleRelease",
     "assets:generate": "node scripts/generate-assets.mjs"
   },
   "version": "0.1.0"

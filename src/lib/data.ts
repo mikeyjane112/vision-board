@@ -1,5 +1,6 @@
 import type { Board, BoardItem, ItemType } from "./types";
-import { uid } from "./types";
+import { uid, defaultTargetDate } from "./types";
+export { defaultTargetDate };
 
 export const PAPERS = [
   { id: "parchment", label: "Aged parchment", bg: "#f6ead2", ink: "#3d2c1e" },
@@ -60,7 +61,7 @@ function makeItems(boardId: string, seeds: Seed[]): BoardItem[] {
 }
 export interface Template { id: string; title: string; subtitle: string; emoji: string; seeds: Seed[] }
 const goal = (heading: string, category: string, steps: string[]): Partial<BoardItem["content"]> =>
-  ({ heading, category, targetDate: "2027-12-31", steps: steps.map((label, i) => ({ id: "s" + i + label.length, label, done: i === 0 })) });
+  ({ heading, category, targetDate: defaultTargetDate(), steps: steps.map((label, i) => ({ id: "s" + i + label.length, label, done: i === 0 })) });
 
 export const TEMPLATES: Template[] = [
   { id: "reset", title: "2027 Reset", subtitle: "Fresh start for the year", emoji: "🌅", seeds: [

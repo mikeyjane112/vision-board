@@ -1,6 +1,8 @@
 "use client";
 /** Capacitor native helpers. Every call is guarded so web/PWA is unaffected. */
 import { Capacitor } from "@capacitor/core";
+import { AFFIRMATIONS } from "./data";
+const REMINDER_IDS = [2027, 2028, 2029, 2030, 2031, 2032, 2033];
 export const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
 let backListener: { remove: () => Promise<void> } | null = null;
 let initInFlight = false;
@@ -60,12 +62,15 @@ export async function scheduleDailyReminder(time: string, body: string): Promise
       const { LocalNotifications } = await import("@capacitor/local-notifications");
       const perm = await LocalNotifications.requestPermissions();
       if (perm.display !== "granted") return "denied";
-      await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }).catch(() => {});
-      const at = new Date(); at.setHours(hh || 8, mm || 0, 0, 0);
-      if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
-      await LocalNotifications.schedule({ notifications: [{
-        id: 2027, title: "Vision Board 🌅", body, schedule: { at, every: "day", allowWhileIdle: true },
-      }] });
+      await LocalNotifications.cancel({ notifications: REMINDER_IDS.map(id => ({ id })) }).catch(() => {});
+      const base = new Date(); base.setHours(hh || 8, mm || 0, 0, 0);
+      if (base.getTime() <= Date.now()) base.setDate(base.getDate() + 1);
+      const notifications = REMINDER_IDS.map((id, i) => {
+        const at = new Date(base); at.setDate(base.getDate() + i);
+        const msg = i === 0 && body ? body : AFFIRMATIONS[i % AFFIRMATIONS.length];
+        return { id, title: "Vision Board", body: msg, schedule: { at, allowWhileIdle: true } };
+      });
+      await LocalNotifications.schedule({ notifications });
       return "native";
     } catch { return "denied"; }
   }
@@ -79,5 +84,5 @@ export async function scheduleDailyReminder(time: string, body: string): Promise
 export async function cancelDailyReminder() {
   if (!isNative()) return;
   try { const { LocalNotifications } = await import("@capacitor/local-notifications");
-    await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }); } catch { /* ignore */ }
+    await LocalNotifications.cancel({ notifications: REMINDER_IDS.map(id => ({ id })) }); } catch { /* ignore */ }
 }

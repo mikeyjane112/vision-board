@@ -9,7 +9,7 @@
 import { defineComponent, createLibrary, useRenderNode } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 import type { Board, BoardItem } from "./types";
-import { uid } from "./types";
+import { uid, defaultTargetDate } from "./types";
 import { BACKGROUNDS, PAPERS, SCENES } from "./data";
 import { smartPlacement } from "./canvas-math";
 
@@ -186,7 +186,7 @@ export function langToBoard(lang: string, fallbackTitle: string): { board: Board
     const a = stringArgs(inner);
     if (!a.length) continue;
     if (name === "AffirmationCard") push("sticky", { heading: "Daily affirmation", text: a[0], paper: "rose" }, 170, 150);
-    else if (name === "GoalCard") push("goal", { heading: a[0], category: a[1] ?? "Goal", targetDate: "2027-12-31",
+    else if (name === "GoalCard") push("goal", { heading: a[0], category: a[1] ?? "Goal", targetDate: defaultTargetDate(),
       steps: a.slice(2, 5).map((label, i) => ({ id: "g" + i + label.length, label, done: false })) }, 200, 185);
     else if (name === "Polaroid") { const sc = SCENES.find(s => s.scene === a[0]) ?? SCENES[0];
       push("image", { scene: a[0], caption: a[1] ?? sc.caption, gradient: sc.gradient, alt: a[2] }, 160, 190); }

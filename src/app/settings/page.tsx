@@ -29,6 +29,7 @@ export default function SettingsPage() {
     setReminderOn(localStorage.getItem("vb-reminder-on") === "1");
     setHaptics(localStorage.getItem("vb-haptics") !== "off");
   }, []);
+  const dataRev = `${store.boards.length}:${store.items.length}:${store.savedAt ?? 0}`;
   useEffect(() => {
     let cancelled = false;
     if (navigator.storage?.estimate) {
@@ -48,7 +49,7 @@ export default function SettingsPage() {
       return () => { cancelled = true; clearTimeout(timer); };
     }
     return () => { cancelled = true; };
-  }, [store.boards.length, store.items.length]);
+  }, [dataRev]);
   const applyTheme = (t: Theme) => { setTheme(t); localStorage.setItem("vb-theme", t);
     const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", dark); };
@@ -69,15 +70,15 @@ export default function SettingsPage() {
   const doImport = (mode: "merge" | "replace") => { if (!pending) return;
     if (mode === "replace" && !confirmReplace) { setConfirmReplace(true); return; }
     store.importBackup(pending.boards, pending.items, mode); setPending(null); setConfirmReplace(false);
-    toast(`Restored ${pending.boards.length} board(s), ${pending.items.length} pins 🎉`); };
+    toast(`Restored ${pending.boards.length} board(s) and ${pending.items.length} pins`); };
   const updateReminderTime = (nextTime: string) => {
     setReminder(nextTime);
     localStorage.setItem("vb-reminder", nextTime);
     if (reminderOn) {
       void scheduleDailyReminder(nextTime, AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length])
         .then(r => {
-          toast(r === "native" ? `Daily affirmation moved to ${nextTime} 🔔` : r === "web"
-            ? `Affirmation updated for ${nextTime} 🌅`
+          toast(r === "native" ? `Daily reminder moved to ${nextTime}` : r === "web"
+            ? `Reminder updated for ${nextTime}`
             : "Notifications are blocked. Your daily note still appears on Home.");
         });
     }
@@ -85,11 +86,11 @@ export default function SettingsPage() {
   const toggleReminder = async (on: boolean) => {
     setReminderOn(on); localStorage.setItem("vb-reminder-on", on ? "1" : "0");
     localStorage.setItem("vb-reminder", reminder);
-    if (!on) { await cancelDailyReminder(); toast("Daily affirmation off"); return; }
+    if (!on) { await cancelDailyReminder(); toast("Daily reminder turned off"); return; }
     const r = await scheduleDailyReminder(reminder, AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length]);
-    toast(r === "native" ? `Daily affirmation at ${reminder} 🔔` : r === "web"
-      ? "Affirmation on 🌅 (in the Android app it arrives as a daily notification; on web it shows on Home)"
-      : "Notifications are blocked — your affirmation still shows on Home 🌅");
+    toast(r === "native" ? `Daily reminder set for ${reminder}` : r === "web"
+      ? "Daily reminder enabled (full scheduled notifications work in the Android app)"
+      : "Notifications are blocked. Your daily note still appears on Home.");
   };
   const wipe = async () => { if (confirmText !== "DELETE") { toast("Type DELETE to confirm"); return; }
     await store.wipeAll(); setConfirmText(""); toast("All data deleted from this device"); router.push("/"); };
