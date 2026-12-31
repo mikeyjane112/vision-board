@@ -2,21 +2,39 @@
 /** Capacitor native helpers. Every call is guarded so web/PWA is unaffected. */
 import { Capacitor } from "@capacitor/core";
 export const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
-export async function initNative() {
-  if (!isNative()) return;
+let backListener: { remove: () => Promise<void> } | null = null;
+let initInFlight = false;
+const cleanupBackListener = () => {
+  if (!backListener) return;
+  const handle = backListener;
+  backListener = null;
+  void handle.remove().catch(() => {});
+};
+export async function initNative(): Promise<(() => void) | undefined> {
+  if (!isNative()) return undefined;
+  if (backListener || initInFlight) return cleanupBackListener;
+  initInFlight = true;
   try {
     const [{ StatusBar, Style }, { SplashScreen }, { App }] = await Promise.all([
       import("@capacitor/status-bar"), import("@capacitor/splash-screen"), import("@capacitor/app")]);
     await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     await StatusBar.setBackgroundColor({ color: "#fbf3e2" }).catch(() => {});
     await SplashScreen.hide().catch(() => {});
-    App.addListener("backButton", ({ canGoBack }) => {
-      if (canGoBack || location.pathname !== "/") history.back(); else App.exitApp();
-    });
-  } catch { /* native shell still works without plugins */ }
+    if (!backListener) {
+      backListener = await App.addListener("backButton", ({ canGoBack }) => {
+        if (canGoBack || location.pathname !== "/") history.back(); else App.exitApp();
+      });
+    }
+    return cleanupBackListener;
+  } catch {
+    /* native shell still works without plugins */
+    return undefined;
+  } finally {
+    initInFlight = false;
+  }
 }
 export async function haptic() {
-  if (!isNative() || localStorage.getItem("vb-haptics") === "off") return;
+  if (!isNative() || (typeof localStorage !== "undefined" && localStorage.getItem("vb-haptics") === "off")) return;
   try { const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
     await Haptics.impact({ style: ImpactStyle.Light }); } catch { /* ignore */ }
 }

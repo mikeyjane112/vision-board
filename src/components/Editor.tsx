@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Layers, Palette, Image as ImageIcon, Share2, Undo2, Redo2, Heart, Trash2, Copy,
-  RotateCw, Minus, LayoutGrid, Shuffle, Lightbulb, Check, Download, Eraser, Wand2, Pencil } from "lucide-react";
+  RotateCw, Minus, LayoutGrid, Shuffle, Lightbulb, Check, Download, Eraser, Wand2, Pencil, AlertTriangle } from "lucide-react";
 import type { BoardItem, ItemType } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { useBoardStore, itemsFor } from "@/store/useBoardStore";
@@ -15,7 +15,7 @@ import { compressImage, isSafeImageUrl } from "@/lib/image";
 import { haptic, sharePngNative } from "@/lib/native";
 import { downloadOrShare } from "@/lib/backup";
 
-const BW = 390, BH = 700;
+const BW = 390, BH = 700, MAX_HISTORY = 60;
 type Sheet = "add" | "layers" | "style" | "bg" | "share" | "edit" | "stickers" | null;
 
 export function Editor({ boardId }: { boardId: string }) {
@@ -26,30 +26,77 @@ export function Editor({ boardId }: { boardId: string }) {
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [guides, setGuides] = useState({ x: false, y: false });
   const [confetti, setConfetti] = useState(0);
   const [scale, setScale] = useState(1);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const history = useRef<BoardItem[][]>([]); const future = useRef<BoardItem[][]>([]);
   const gesture = useRef<{ id: string; pointers: Map<number, {x:number;y:number}>; start: BoardItem; startDist: number; startAngle: number; moved: boolean; longTimer?: ReturnType<typeof setTimeout> } | null>(null);
-  const lastTap = useRef(0);
+  const lastTap = useRef<{ id: string; t: number }>({ id: "", t: 0 });
+
+  const syncHistoryFlags = useCallback(() => {
+    setCanUndo(history.current.length > 0);
+    setCanRedo(future.current.length > 0);
+  }, []);
+
+  const pushHistory = useCallback((snapshot: BoardItem[]) => {
+    history.current.push(snapshot);
+    if (history.current.length > MAX_HISTORY) history.current.shift();
+    future.current = [];
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
 
   // One-time hydration of local editor state from the persisted store.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (store.loaded && !ready) { setItems(itemsFor(store.items, boardId)); setReady(true); } }, [store.loaded, store.items, boardId, ready]);
   useEffect(() => { const el = wrapRef.current; if (!el) return;
     const ro = new ResizeObserver(() => setScale(el.clientWidth / BW)); ro.observe(el); return () => ro.disconnect(); }, []);
+  useEffect(() => () => {
+    if (gesture.current?.longTimer) {
+      clearTimeout(gesture.current.longTimer);
+      gesture.current.longTimer = undefined;
+    }
+  }, []);
 
   const commit = useCallback((next: BoardItem[], record = true) => {
-    if (record) { history.current.push(items); if (history.current.length > 60) history.current.shift(); future.current = []; }
+    if (record) pushHistory(items);
     setItems(next); store.setItems(boardId, next);
-  }, [items, boardId, store]);
-  const undo = () => { const prev = history.current.pop(); if (!prev) return; future.current.push(items); setItems(prev); store.setItems(boardId, prev); };
-  const redo = () => { const nxt = future.current.pop(); if (!nxt) return; history.current.push(items); setItems(nxt); store.setItems(boardId, nxt); };
+  }, [items, boardId, store, pushHistory]);
+  const undo = () => {
+    const prev = history.current.pop();
+    if (!prev) return;
+    future.current.push(items);
+    setItems(prev);
+    store.setItems(boardId, prev);
+    syncHistoryFlags();
+  };
+  const redo = () => {
+    const nxt = future.current.pop();
+    if (!nxt) return;
+    history.current.push(items);
+    if (history.current.length > MAX_HISTORY) history.current.shift();
+    setItems(nxt);
+    store.setItems(boardId, nxt);
+    syncHistoryFlags();
+  };
   const sel = items.find(i => i.id === selected);
   const patchSel = (patch: Partial<BoardItem>, record = true) => { if (!sel) return; commit(items.map(i => i.id === sel.id ? { ...i, ...patch } : i), record); };
   const patchContent = (patch: Partial<BoardItem["content"]>) => { if (!sel) return; patchSel({ content: { ...sel.content, ...patch } }); };
+
+  const moveLayer = (id: string, dir: "up" | "down") => {
+    const sorted = [...items].sort((a, b) => a.z - b.z);
+    const idx = sorted.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    const target = dir === "up" ? idx + 1 : idx - 1;
+    if (target < 0 || target >= sorted.length) return;
+    [sorted[idx], sorted[target]] = [sorted[target], sorted[idx]];
+    const reindexed = sorted.map((item, i) => ({ ...item, z: i + 1 }));
+    commit(reindexed);
+  };
 
   const addItem = (type: ItemType, content: BoardItem["content"], w = 170, h = 160) => {
     const pos = smartPlacement(items.length, BW, BH, w, h);
@@ -65,15 +112,23 @@ export function Editor({ boardId }: { boardId: string }) {
     setSelected(item.id);
     // eslint-disable-next-line react-hooks/purity -- event handler, not render
     const now = Date.now();
-    if (now - lastTap.current < 320) { setSheet("edit"); }
-    lastTap.current = now;
+    if (lastTap.current.id === item.id && now - lastTap.current.t < 320) { setSheet("edit"); }
+    lastTap.current = { id: item.id, t: now };
     const g = gesture.current;
-    if (g && g.id === item.id) { g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g && g.id === item.id) {
+      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const pts = [...g.pointers.values()];
-      if (pts.length === 2) { g.startDist = distance(pts[0], pts[1]); g.startAngle = angleDeg(pts[0], pts[1]); g.start = item; }
-      return; }
-    history.current.push(items); future.current = [];
-    const timer = setTimeout(() => { if (!gesture.current?.moved) setSheet("style"); }, 600);
+      if (pts.length >= 2) {
+        if (g.longTimer) { clearTimeout(g.longTimer); g.longTimer = undefined; }
+        g.startDist = distance(pts[0], pts[1]);
+        g.startAngle = angleDeg(pts[0], pts[1]);
+        g.start = item;
+      }
+      return;
+    }
+    if (g?.longTimer) clearTimeout(g.longTimer);
+    pushHistory(items);
+    const timer = setTimeout(() => { if (gesture.current?.id === item.id && !gesture.current.moved) setSheet("style"); }, 600);
     gesture.current = { id: item.id, pointers: new Map([[e.pointerId, { x: e.clientX, y: e.clientY }]]),
       start: item, startDist: 0, startAngle: 0, moved: false, longTimer: timer };
   };
@@ -82,7 +137,10 @@ export function Editor({ boardId }: { boardId: string }) {
     const prev = g.pointers.get(e.pointerId)!;
     g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pts = [...g.pointers.values()];
-    if (Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y) > 2) g.moved = true;
+    if (Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y) > 2) {
+      g.moved = true;
+      if (g.longTimer) { clearTimeout(g.longTimer); g.longTimer = undefined; }
+    }
     setItems(cur => cur.map(i => { if (i.id !== g.id) return i;
       if (pts.length >= 2 && g.startDist > 0) {
         const t = pinchTransform(g.startDist, distance(pts[0], pts[1]), g.startAngle, angleDeg(pts[0], pts[1]), g.start.w, g.start.h, g.start.rotation);
@@ -101,6 +159,7 @@ export function Editor({ boardId }: { boardId: string }) {
       setItems(cur => { store.setItems(boardId, cur); return cur; }); }
   };
   const onKey = (e: React.KeyboardEvent, item: BoardItem) => {
+    if (e.target !== e.currentTarget) return;
     const step = e.shiftKey ? 10 : 2; let patch: Partial<BoardItem> | null = null;
     if (e.key === "ArrowLeft") patch = { x: item.x - step }; else if (e.key === "ArrowRight") patch = { x: item.x + step };
     else if (e.key === "ArrowUp") patch = { y: item.y - step }; else if (e.key === "ArrowDown") patch = { y: item.y + step };
@@ -113,7 +172,7 @@ export function Editor({ boardId }: { boardId: string }) {
 
   const tidy = () => { const sorted = [...items].sort((a, b) => a.z - b.z);
     commit(sorted.map((i, idx) => { const col = idx % 2, row = Math.floor(idx / 2);
-      return { ...i, x: 18 + col * 188, y: 70 + row * 205, w: Math.min(i.w, 172), rotation: idx % 2 ? 1.5 : -1.5 }; }));
+      return { ...i, x: 18 + col * 188, y: 70 + row * 205, w: Math.min(i.w, 172), rotation: idx % 2 ? 1.5 : -1.5, z: idx + 1 }; }));
     toast("Tidied into a neat grid 🧺"); };
   const exportPng = async (share = false) => {
     if (!canvasRef.current || !board) return; toast("Making your share card…");
@@ -145,7 +204,9 @@ export function Editor({ boardId }: { boardId: string }) {
       if (await sharePngNative(blob, "vision-board-story.png", board.title)) return;
       const file = new File([blob], "vision-board-story.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: board.title }); return; }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = objUrl; a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
       toast("Story image saved 📱 1080×1920");
     } catch { toast("Story export hiccup — try the PNG export"); }
   };
@@ -161,19 +222,24 @@ export function Editor({ boardId }: { boardId: string }) {
   return (<main className="mx-auto w-full max-w-3xl px-3 pb-40 safe-t">
     <header className="flex items-center gap-2 py-3">
       <Link href="/" aria-label="Back to boards" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)]"><ArrowLeft size={20}/></Link>
-      <input aria-label="Board title" value={board.title} onChange={e => store.renameBoard(board.id, e.target.value)}
+      <input aria-label="Board title" maxLength={200} value={board.title} onChange={e => store.renameBoard(board.id, e.target.value)}
         className="font-display min-w-0 flex-1 bg-transparent text-2xl font-black italic outline-none" />
-      <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#dde5d0] px-3 py-1.5 text-xs font-extrabold text-[#33402a]" aria-live="polite">
-        <Check size={13}/> {store.saving ? "Saving…" : "Auto-saved"}</span>
-      <button aria-label="Undo" onClick={undo} className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)]"><Undo2 size={18}/></button>
-      <button aria-label="Redo" onClick={redo} className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)]"><Redo2 size={18}/></button>
+      {store.saveError ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-red-100 px-3 py-1.5 text-xs font-extrabold text-red-800 dark:bg-red-950/80 dark:text-red-200" role="alert" aria-live="polite" title={store.saveError}>
+          <AlertTriangle size={13}/> Save failed</span>
+      ) : (
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#dde5d0] px-3 py-1.5 text-xs font-extrabold text-[#33402a]" aria-live="polite">
+          <Check size={13}/> {store.saving ? "Saving…" : "Auto-saved"}</span>
+      )}
+      <button aria-label="Undo" disabled={!canUndo} onClick={undo} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)] disabled:opacity-40"><Undo2 size={18}/></button>
+      <button aria-label="Redo" disabled={!canRedo} onClick={redo} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)] disabled:opacity-40"><Redo2 size={18}/></button>
     </header>
     <div className="mb-2 flex items-center justify-between px-1 text-sm font-bold">
       <span>📌 {items.length}/20 wishes · <span className="text-[var(--muted)]">{milestoneMessage(items.length)}</span></span>
       <div className="flex rounded-full border border-[var(--line)] bg-[var(--surface)] p-1" role="group" aria-label="Layout mode">
         {(["freeform", "grid"] as const).map(m => <button key={m} aria-pressed={board.layout === m}
           onClick={() => store.updateBoard(board.id, { layout: m })}
-          className={`min-h-9 rounded-full px-3 text-[13px] capitalize ${board.layout === m ? "bg-[#b5522f] text-white" : ""}`}>{m === "grid" ? "Auto-grid" : "Freeform"}</button>)}
+          className={`min-h-11 rounded-full px-3 text-[13px] capitalize ${board.layout === m ? "bg-[#b5522f] text-white" : ""}`}>{m === "grid" ? "Auto-grid" : "Freeform"}</button>)}
       </div>
     </div>
 
@@ -190,16 +256,21 @@ export function Editor({ boardId }: { boardId: string }) {
         {board.layout === "grid" ? (
           <div className="grid h-full grid-cols-2 content-start gap-3 overflow-y-auto p-4">
             {[...items].sort((a,b)=>a.z-b.z).map(i => (
-              <button key={i.id} onClick={() => { setSelected(i.id); setSheet("style"); }} className="relative aspect-[4/5] text-left" aria-label={`Edit ${i.type} item`}>
+              <div key={i.id} className={`relative aspect-[4/5] text-left ${selected === i.id ? "outline-[3px] outline-dashed outline-[#b5522f] outline-offset-4 rounded-lg" : ""}`}>
                 <ItemView item={i} onToggleStep={sid => commit(items.map(x => x.id === i.id ? { ...x, content: { ...x.content, steps: x.content.steps?.map(s => s.id === sid ? { ...s, done: !s.done } : s) } } : x))} />
-              </button>))}
+                <button type="button" onClick={() => { setSelected(i.id); setSheet("style"); }}
+                  aria-label={`Edit ${i.type} item`}
+                  className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-[#3d2c1e]/80 text-[#fff8ea] shadow">
+                  <Pencil size={16}/>
+                </button>
+              </div>))}
             {items.length === 0 && <p className="col-span-2 p-8 text-center font-hand text-3xl">pin your first wish ↓</p>}
           </div>
         ) : (
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: BW, height: BH, transform: `scale(${scale})` }}>
             <p className="font-hand pointer-events-none absolute inset-x-0 top-3 text-center text-[26px] text-[#8a5a32]">{board.subtitle ?? "pin wishes, photos & stickers — drag them anywhere"}</p>
             {[...items].sort((a,b)=>a.z-b.z).map(i => (
-              <div key={i.id} role="button" tabIndex={0} aria-label={`${i.type} item${i.content.text ? ": " + i.content.text.slice(0, 40) : ""}. Arrow keys move, brackets rotate, plus/minus resize.`}
+              <div key={i.id} role="group" tabIndex={0} aria-label={`${i.type} item${i.content.text ? ": " + i.content.text.slice(0, 40) : ""}. Arrow keys move, brackets rotate, plus/minus resize.`}
                 className={`absolute cursor-grab active:cursor-grabbing ${selected === i.id ? "outline-[3px] outline-dashed outline-[#b5522f] outline-offset-4 rounded-lg" : ""}`}
                 style={{ left: i.x, top: i.y, width: i.w, height: i.h, zIndex: i.z, transform: `rotate(${i.rotation}deg)`, touchAction: "none" }}
                 onPointerDown={e => onDown(e, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
@@ -216,35 +287,43 @@ export function Editor({ boardId }: { boardId: string }) {
 
     {sel && (<div className="fixed inset-x-0 bottom-[104px] z-40 mx-auto flex w-fit max-w-[96vw] items-center gap-1 overflow-x-auto rounded-full bg-[#3d2c1e] p-1.5 text-[#fff8ea] shadow-2xl" role="toolbar" aria-label="Selected item actions">
       <span className="px-2 text-xs font-extrabold">{Math.round((sel.w / 170) * 100)}%</span>
-      <button aria-label="Make smaller" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ w: clamp(sel.w * .88, 56, 560), h: clamp(sel.h * .88, 44, 560) })}><Minus size={18}/></button>
-      <button aria-label="Make bigger" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ w: clamp(sel.w * 1.14, 56, 560), h: clamp(sel.h * 1.14, 44, 560) })}><Plus size={18}/></button>
-      <button aria-label="Rotate" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ rotation: sel.rotation + 6 })}><RotateCw size={18}/></button>
-      <button aria-label={sel.content.loved ? "Unlove" : "Love this pin"} aria-pressed={!!sel.content.loved} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => patchContent({ loved: !sel.content.loved })}><Heart size={18} className={sel.content.loved ? "fill-[#e88ca0] text-[#e88ca0]" : ""}/></button>
-      <button aria-label="Edit" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => setSheet("edit")}><Pencil size={18}/></button>
-      <button aria-label="Duplicate" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => { const c = { ...sel, id: uid(), x: sel.x + 24, y: sel.y + 24, z: Math.max(...items.map(i=>i.z)) + 1 }; commit([...items, c]); setSelected(c.id); }}><Copy size={18}/></button>
-      <button aria-label="Delete item" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" onClick={() => { commit(items.filter(i => i.id !== sel.id)); setSelected(null); toast("Pin removed", "Undo", undo); }}><Trash2 size={18}/></button>
+      <button aria-label="Make smaller" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ w: clamp(sel.w * .88, 56, 560), h: clamp(sel.h * .88, 44, 560) })}><Minus size={18}/></button>
+      <button aria-label="Make bigger" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ w: clamp(sel.w * 1.14, 56, 560), h: clamp(sel.h * 1.14, 44, 560) })}><Plus size={18}/></button>
+      <button aria-label="Rotate" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => patchSel({ rotation: sel.rotation + 6 })}><RotateCw size={18}/></button>
+      <button aria-label={sel.content.loved ? "Unlove" : "Love this pin"} aria-pressed={!!sel.content.loved} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => patchContent({ loved: !sel.content.loved })}><Heart size={18} className={sel.content.loved ? "fill-[#e88ca0] text-[#e88ca0]" : ""}/></button>
+      <button aria-label="Edit" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => setSheet("edit")}><Pencil size={18}/></button>
+      <button aria-label="Duplicate" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => { const c = { ...sel, id: uid(), x: sel.x + 24, y: sel.y + 24, z: Math.max(...items.map(i=>i.z)) + 1 }; commit([...items, c]); setSelected(c.id); }}><Copy size={18}/></button>
+      <button aria-label="Delete item" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => { commit(items.filter(i => i.id !== sel.id)); setSelected(null); toast("Pin removed", "Undo", undo); }}><Trash2 size={18}/></button>
     </div>)}
 
     <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(.75rem,env(safe-area-inset-bottom))]" aria-label="Editor tools">
       <div className="grid w-full max-w-md grid-cols-5 rounded-full border border-[var(--line)] bg-[var(--surface)]/92 p-1.5 shadow-[0_18px_40px_rgba(61,44,30,.28)] backdrop-blur-xl">
         {([["add", Plus, "Add"], ["layers", Layers, "Layers"], ["style", Palette, "Style"], ["bg", ImageIcon, "Background"], ["share", Share2, "Share"]] as const).map(([key, Icon, label]) => (
-          <button key={key} onClick={() => setSheet(key)} className="flex min-h-[68px] flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold active:scale-95">
+          <button key={key} onClick={() => { setConfirmClear(false); setSheet(key); }} className="flex min-h-[68px] flex-col items-center justify-center gap-0.5 text-[12px] font-extrabold active:scale-95">
             <span className={`grid h-10 w-12 place-items-center rounded-full ${key === "add" ? "bg-[#b5522f] text-white" : ""}`}><Icon size={21}/></span>{label}</button>))}
       </div>
     </nav>
 
     <AddSheet open={sheet === "add"} onClose={() => setSheet(null)} addItem={addItem} openStickers={() => setSheet("stickers")} toast={toast} />
     <StickerSheet open={sheet === "stickers"} onClose={() => setSheet(null)} addItem={addItem} />
-    <BottomSheet open={sheet === "layers"} onClose={() => setSheet(null)} title="Layers & tidy">
+    <BottomSheet open={sheet === "layers"} onClose={() => { setConfirmClear(false); setSheet(null); }} title="Layers & tidy">
       <div className="mb-3 flex gap-2">
         <button className={`${btnSoft} flex-1`} onClick={tidy}><LayoutGrid className="mr-1 inline" size={17}/> Tidy grid</button>
-        <button className="min-h-12 flex-1 rounded-full bg-red-50 font-bold text-red-700" onClick={() => { if (confirm("Clear every pin from this board? You can undo.")) { commit([]); setSelected(null); toast("Board cleared", "Undo", undo); } }}><Eraser className="mr-1 inline" size={17}/> Clear all</button>
+        {!confirmClear ? (
+          <button className="min-h-12 flex-1 rounded-full bg-red-50 font-bold text-red-700 dark:border dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-200 disabled:opacity-40" disabled={items.length === 0} onClick={() => setConfirmClear(true)}>
+            <Eraser className="mr-1 inline" size={17}/> Clear all</button>
+        ) : (
+          <div className="flex flex-1 gap-2">
+            <button className="min-h-12 flex-1 rounded-full bg-red-600 px-3 font-extrabold text-white" onClick={() => { commit([]); setSelected(null); setConfirmClear(false); toast("Board cleared", "Undo", undo); }}>Confirm clear</button>
+            <button className={btnSoft} onClick={() => setConfirmClear(false)}>Cancel</button>
+          </div>
+        )}
       </div>
-      <ul className="space-y-2">{[...items].sort((a,b)=>b.z-a.z).map(i => (
+      <ul className="space-y-2">{[...items].sort((a,b)=>b.z-a.z).map((i, idx, arr) => (
         <li key={i.id} className="flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-2 pl-4">
           <span className="min-w-0 flex-1 truncate font-bold capitalize">{i.type} · {i.content.heading ?? i.content.text ?? i.content.caption ?? i.content.emoji ?? ""}</span>
-          <button aria-label="Bring forward" className="min-h-11 rounded-full bg-[var(--surface)] px-3 font-bold" onClick={() => commit(items.map(x => x.id === i.id ? { ...x, z: x.z + 1.5 } : x))}>↑ Front</button>
-          <button aria-label="Send backward" className="min-h-11 rounded-full bg-[var(--surface)] px-3 font-bold" onClick={() => commit(items.map(x => x.id === i.id ? { ...x, z: x.z - 1.5 } : x))}>↓ Back</button>
+          <button aria-label="Bring forward" disabled={idx === 0} className="min-h-11 min-w-11 rounded-full bg-[var(--surface)] px-3 font-bold disabled:opacity-40" onClick={() => moveLayer(i.id, "up")}>↑ Front</button>
+          <button aria-label="Send backward" disabled={idx === arr.length - 1} className="min-h-11 min-w-11 rounded-full bg-[var(--surface)] px-3 font-bold disabled:opacity-40" onClick={() => moveLayer(i.id, "down")}>↓ Back</button>
         </li>))}</ul>
       {items.length === 0 && <p className="text-center text-[var(--muted)]">No pins yet.</p>}
     </BottomSheet>
@@ -257,20 +336,26 @@ export function Editor({ boardId }: { boardId: string }) {
           <div><p className="mb-2 text-sm font-extrabold">Tilt — {Math.round(sel.rotation)}°</p>
             <input aria-label="Item rotation" type="range" min={-30} max={30} value={sel.rotation} className="w-full accent-[#b5522f]"
               onChange={e => patchSel({ rotation: Number(e.target.value) }, false)} /></div>
+          {sel.type === "text" && <div><p className="mb-2 text-sm font-extrabold">Quote font size — {sel.content.size ?? 26}px</p>
+            <input aria-label="Quote font size" type="range" min={14} max={56} value={sel.content.size ?? 26} className="w-full accent-[#b5522f]"
+              onChange={e => patchContent({ size: Number(e.target.value) })} /></div>}
           {(sel.type === "text" || sel.type === "sticky") && <>
             <div><p className="mb-2 text-sm font-extrabold">Font</p><div className="flex flex-wrap gap-2">
               {(["serif","hand","sans","type"] as const).map(f => <button key={f} aria-pressed={sel.content.font === f} onClick={() => patchContent({ font: f })}
                 className={`min-h-11 rounded-full px-4 font-bold capitalize ${sel.content.font === f ? "bg-[#b5522f] text-white" : "bg-[var(--bg)] border border-[var(--line)]"}`}>{f}</button>)}</div></div>
             <div><p className="mb-2 text-sm font-extrabold">Ink colour</p><div className="flex gap-2">
-              {["#3d2c1e","#b5522f","#33402a","#2c3e55","#7a3a5a","#fff8ea"].map(c => <button key={c} aria-label={`Colour ${c}`} onClick={() => patchContent({ color: c })}
-                className="h-11 w-11 rounded-full border-2 border-white shadow" style={{ background: c }} />)}</div></div>
+              {["#3d2c1e","#b5522f","#33402a","#2c3e55","#7a3a5a","#fff8ea"].map(c => {
+                const active = (sel.content.color ?? "#3d2c1e") === c;
+                return <button key={c} aria-label={`Colour ${c}`} aria-pressed={active} onClick={() => patchContent({ color: c })}
+                  className={`h-11 w-11 rounded-full border-2 border-white shadow ${active ? "ring-2 ring-[#b5522f] ring-offset-2 ring-offset-[var(--surface)]" : ""}`} style={{ background: c }} />;
+              })}</div></div>
             <div><p className="mb-2 text-sm font-extrabold">Align</p><div className="flex gap-2">
               {(["left","center","right"] as const).map(a => <button key={a} aria-pressed={sel.content.align === a} onClick={() => patchContent({ align: a })}
                 className={`min-h-11 rounded-full px-4 font-bold capitalize ${sel.content.align === a ? "bg-[#b5522f] text-white" : "bg-[var(--bg)] border border-[var(--line)]"}`}>{a}</button>)}</div></div>
           </>}
           {sel.type === "sticky" && <div><p className="mb-2 text-sm font-extrabold">Note paper</p><div className="flex flex-wrap gap-2">
             {PAPERS.map(p => <button key={p.id} aria-label={p.label} aria-pressed={sel.content.paper === p.id} onClick={() => patchContent({ paper: p.id })}
-              className={`h-12 w-12 rounded-xl border-2 shadow ${sel.content.paper === p.id ? "border-[#b5522f]" : "border-white"}`} style={{ background: p.bg }} />)}</div></div>}
+              className={`h-12 w-12 rounded-xl border-2 shadow ${sel.content.paper === p.id ? "border-[#b5522f] ring-2 ring-[#b5522f]/40" : "border-white"}`} style={{ background: p.bg }} />)}</div></div>}
           <button className={`${btnPrimary} w-full`} onClick={() => setSheet("edit")}><Pencil className="mr-1 inline" size={17}/> Edit words</button>
         </div>)}
     </BottomSheet>
@@ -280,8 +365,18 @@ export function Editor({ boardId }: { boardId: string }) {
           className={`h-24 rounded-3xl border-2 p-3 text-left font-bold text-[#3d2c1e] card-shadow ${s.className} ${board.background.label === b.label ? "border-[#b5522f]" : "border-white"}`} style={s.style}>{b.label}</button>; })}
       </div>
       <label className={`${btnSoft} mt-4 flex cursor-pointer items-center justify-center`}>Use my own photo as background
-        <input type="file" accept="image/*" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; if (!f) return;
-          try { store.updateBoard(board.id, { background: { kind: "image", value: await compressImage(f), label: "My photo" } }); } catch (err) { toast(String((err as Error).message)); } }} /></label>
+        <input type="file" accept="image/*" className="sr-only" onChange={async e => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          try {
+            const value = await compressImage(f);
+            store.updateBoard(board.id, { background: { kind: "image", value, label: "My photo" } });
+            toast("Background updated 🖼️");
+          } catch (err) {
+            toast(String((err as Error).message));
+          }
+        }} /></label>
     </BottomSheet>
     <BottomSheet open={sheet === "share"} onClose={() => setSheet(null)} title="Share your year ✨">
       <div className="space-y-3">
@@ -316,8 +411,12 @@ function AddSheet({ open, onClose, addItem, openStickers, toast }: { open: boole
     </section>
     <div className="mt-3 grid grid-cols-2 gap-2">
       <label className={`${btnSoft} flex cursor-pointer items-center justify-center text-center`}>📷 Photo (camera / gallery)
-        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; if (!f) return;
-          try { addItem("image", { src: await compressImage(f), caption: "my pin" }, 175, 205); } catch (err) { toast(String((err as Error).message)); } }} /></label>
+        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async e => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          try { addItem("image", { src: await compressImage(f), caption: "my pin" }, 175, 205); } catch (err) { toast(String((err as Error).message)); }
+        }} /></label>
       <button className={btnSoft} onClick={openStickers}>✨ Sticker tray</button>
       <button className={btnSoft} onClick={() => { const sc = SCENES[Math.floor(Math.random() * SCENES.length)]; addItem("image", { ...sc }, 165, 195); }}>🌅 Scene polaroid</button>
       <button className={btnSoft} onClick={() => addItem("text", { text: "“begin again, kindly.”", font: "serif", size: 24, color: "#3d2c1e", align: "center" }, 220, 80)}>✍️ Quote text</button>
@@ -336,7 +435,7 @@ function AddSheet({ open, onClose, addItem, openStickers, toast }: { open: boole
       </div>
       <textarea aria-label="Goal steps, one per line" className={`${inputCls} mt-2`} rows={3} value={steps} onChange={e => setSteps(e.target.value)} />
       <button className={`${btnPrimary} mt-3 w-full`} disabled={!goalTitle.trim()} onClick={() => addItem("goal",
-        { heading: goalTitle, category: goalCat, targetDate: goalDate, steps: steps.split("\n").filter(Boolean).slice(0, 5).map((label, i) => ({ id: "s" + i + label.length, label, done: false })) }, 205, 195)}>Pin this goal</button>
+        { heading: goalTitle, category: goalCat, targetDate: goalDate, steps: steps.split("\n").filter(Boolean).slice(0, 5).map(label => ({ id: uid(), label, done: false })) }, 205, 195)}>Pin this goal</button>
     </section>
     <Link href="/generate" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#3d2c1e] font-extrabold text-[#fff8ea]">
       <Wand2 className="mr-1" size={18}/> Or generate a whole board with OpenUI</Link>
@@ -359,6 +458,24 @@ function StickerSheet({ open, onClose, addItem }: { open: boolean; onClose: () =
   </BottomSheet>);
 }
 function EditSheet({ open, onClose, item, patchContent }: { open: boolean; onClose: () => void; item?: BoardItem; patchContent: (p: Partial<BoardItem["content"]>) => void }) {
+  const allStickers = Object.values(STICKER_CATEGORIES).flat();
+  const updateGoalSteps = (raw: string) => {
+    const existing = item?.content.steps ?? [];
+    const used = new Set<string>();
+    const nextSteps = raw
+      .split("\n")
+      .filter(Boolean)
+      .map(label => {
+        const trimmed = label.trim();
+        const match = existing.find(s => !used.has(s.id) && s.label.trim() === trimmed);
+        if (match) {
+          used.add(match.id);
+          return { ...match, label };
+        }
+        return { id: uid(), label, done: false };
+      });
+    patchContent({ steps: nextSteps });
+  };
   return (<BottomSheet open={open} onClose={onClose} title="Edit this pin">
     {!item ? <p className="text-center text-[var(--muted)]">Tap a pin first.</p> : (
       <div className="space-y-3">
@@ -368,11 +485,11 @@ function EditSheet({ open, onClose, item, patchContent }: { open: boolean; onClo
           <textarea className={`${inputCls} mt-1`} rows={3} value={item.content.text ?? ""} onChange={e => patchContent({ text: e.target.value })} /></label>}
         {item.type === "image" && <label className="block text-sm font-extrabold">Polaroid caption
           <input className={`${inputCls} mt-1`} value={item.content.caption ?? ""} onChange={e => patchContent({ caption: e.target.value })} /></label>}
-        {item.type === "sticker" && <div className="grid grid-cols-5 gap-2">{Object.values(STICKER_CATEGORIES).flat().slice(0, 20).map(e =>
-          <button key={e} aria-label={`Change sticker to ${e}`} onClick={() => patchContent({ emoji: e })} className="grid aspect-square place-items-center rounded-2xl bg-[var(--bg)] text-4xl">{e}</button>)}</div>}
+        {item.type === "sticker" && <div className="grid grid-cols-5 gap-2">{allStickers.map((e, idx) =>
+          <button key={`${e}-${idx}`} aria-label={`Change sticker to ${e}`} onClick={() => patchContent({ emoji: e })} className="grid aspect-square min-h-11 min-w-11 place-items-center rounded-2xl bg-[var(--bg)] text-4xl">{e}</button>)}</div>}
         {item.type === "goal" && <label className="block text-sm font-extrabold">Steps (one per line)
           <textarea className={`${inputCls} mt-1`} rows={4} value={(item.content.steps ?? []).map(s => s.label).join("\n")}
-            onChange={e => patchContent({ steps: e.target.value.split("\n").filter(Boolean).map((label, i) => ({ id: item.content.steps?.[i]?.id ?? "s" + i, label, done: item.content.steps?.[i]?.done ?? false })) })} /></label>}
+            onChange={e => updateGoalSteps(e.target.value)} /></label>}
         <button className={`${btnPrimary} w-full`} onClick={onClose}>Done — auto-saved ✓</button>
       </div>)}
   </BottomSheet>);

@@ -9,16 +9,25 @@
 import { defineComponent, createLibrary, useRenderNode } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 import type { Board, BoardItem } from "./types";
-import { uid, slugify } from "./types";
-import { BACKGROUNDS, SCENES } from "./data";
+import { uid } from "./types";
+import { BACKGROUNDS, PAPERS, SCENES } from "./data";
 import { smartPlacement } from "./canvas-math";
+
+const AFFIRMATION_TONES: Record<string, string> = {
+  gentle: "bg-[#f3d9d2] text-[#5a2e2a]",
+  bold: "bg-[#3d2c1e] text-[#fff6e5]",
+  playful: "bg-[#f7e3ae] text-[#5a4310]",
+};
 
 const AffirmationCard = defineComponent({
   name: "AffirmationCard", description: "A warm affirmation the user reads daily",
   props: z.object({ text: z.string().describe("Short affirmation, under 12 words"), tone: z.enum(["gentle","bold","playful"]).optional() }),
-  component: ({ props }) => (<article className="relative rounded-2xl bg-[#f3d9d2] p-4 text-[#5a2e2a] card-shadow"><span className="washi" aria-hidden/>
-    <p className="font-type text-[10px] uppercase tracking-[.2em]">daily affirmation</p>
-    <p className="font-display mt-1 text-xl font-bold italic leading-tight">{props.text}</p></article>),
+  component: ({ props }) => {
+    const toneClass = AFFIRMATION_TONES[props.tone ?? "gentle"] ?? AFFIRMATION_TONES.gentle;
+    return (<article className={`relative rounded-2xl p-4 card-shadow ${toneClass}`}><span className="washi" aria-hidden/>
+      <p className="font-type text-[10px] uppercase tracking-[.2em]">daily affirmation</p>
+      <p className="font-display mt-1 text-xl font-bold italic leading-tight">{props.text}</p></article>);
+  },
 });
 const GoalCard = defineComponent({
   name: "GoalCard", description: "A goal with 3 small checkbox steps",
@@ -57,8 +66,11 @@ const ChecklistCard = defineComponent({
 const WishNote = defineComponent({
   name: "WishNote", description: "A handwritten wish on coloured paper",
   props: z.object({ heading: z.string(), text: z.string(), paper: z.enum(["parchment","rose","sage","denim","honey"]).optional() }),
-  component: ({ props }) => (<article className="relative rounded-lg bg-[#f6ead2] p-4 text-[#3d2c1e] card-shadow"><span className="washi" aria-hidden/>
-    <h3 className="font-display font-bold italic">{props.heading}</h3><p className="font-hand text-[22px] leading-tight">{props.text}</p></article>),
+  component: ({ props }) => {
+    const paper = PAPERS.find(p => p.id === props.paper) ?? PAPERS[0];
+    return (<article className="relative rounded-lg p-4 card-shadow" style={{ background: paper.bg, color: paper.ink }}><span className="washi" aria-hidden/>
+      <h3 className="font-display font-bold italic">{props.heading}</h3><p className="font-hand text-[22px] leading-tight">{props.text}</p></article>);
+  },
 });
 function VisionBoardView({ title, subtitle, items }: { title: string; subtitle: string; items?: unknown[] }) {
   const render = useRenderNode();
@@ -124,6 +136,39 @@ function stringArgs(call: string): string[] {
   while ((m = re.exec(call))) { try { out.push(JSON.parse(`"${m[1]}"`)); } catch { out.push(m[1]); } }
   return out;
 }
+function parseCalls(lang: string): Array<{ name: string; inner: string }> {
+  const out: Array<{ name: string; inner: string }> = [];
+  const nameRe = /(AffirmationCard|GoalCard|Polaroid|Sticker|QuoteCard|ChecklistCard|WishNote)\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = nameRe.exec(lang))) {
+    const name = m[1];
+    const start = nameRe.lastIndex;
+    let depth = 1;
+    let inStr = false;
+    let escape = false;
+    let i = start;
+    for (; i < lang.length; i++) {
+      const ch = lang[i];
+      if (inStr) {
+        if (escape) escape = false;
+        else if (ch === "\\") escape = true;
+        else if (ch === '"') inStr = false;
+      } else {
+        if (ch === '"') inStr = true;
+        else if (ch === "(") depth++;
+        else if (ch === ")") {
+          depth--;
+          if (depth === 0) break;
+        }
+      }
+    }
+    if (depth === 0) {
+      out.push({ name, inner: lang.slice(start, i) });
+      nameRe.lastIndex = i + 1;
+    }
+  }
+  return out;
+}
 export function langToBoard(lang: string, fallbackTitle: string): { board: Board; items: BoardItem[] } {
   const now = Date.now(); const id = uid();
   const titleMatch = lang.match(/VisionBoard\(\s*"((?:[^"\\]|\\.)*)"/);
@@ -137,10 +182,8 @@ export function langToBoard(lang: string, fallbackTitle: string): { board: Board
       rotation: items.length % 2 ? 2 : -2, z: items.length + 1, createdAt: now, updatedAt: now });
   };
   push("text", { text: board.title, font: "serif", size: 32, color: "#3d2c1e", align: "center" }, 250, 64);
-  const callRe = /(AffirmationCard|GoalCard|Polaroid|Sticker|QuoteCard|ChecklistCard|WishNote)\(([\s\S]*?)\)(?=\s*[,)\]])/g;
-  let m: RegExpExecArray | null;
-  while ((m = callRe.exec(lang))) {
-    const [, name, inner] = m; const a = stringArgs(inner);
+  for (const { name, inner } of parseCalls(lang)) {
+    const a = stringArgs(inner);
     if (!a.length) continue;
     if (name === "AffirmationCard") push("sticky", { heading: "Daily affirmation", text: a[0], paper: "rose" }, 170, 150);
     else if (name === "GoalCard") push("goal", { heading: a[0], category: a[1] ?? "Goal", targetDate: "2027-12-31",
@@ -154,5 +197,5 @@ export function langToBoard(lang: string, fallbackTitle: string): { board: Board
     else if (name === "WishNote") push("sticky", { heading: a[0], text: a[1] ?? "", paper: a[2] ?? "parchment" }, 165, 155);
   }
   if (items.length < 2) push("sticky", { heading: "My wish", text: fallbackTitle, paper: "honey" }, 170, 150);
-  void slugify; return { board, items };
+  return { board, items };
 }
