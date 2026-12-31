@@ -12,7 +12,7 @@ export default function TemplatesPage() {
     addBoardWithItems(board, items); haptic(); toast(`${t.emoji} ${t.title} pinned — make it yours`);
     router.push(`/board?id=${board.id}`); };
   return (<main className="mx-auto w-full max-w-5xl px-4 pb-36 safe-t">
-    <header className="py-5"><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32]">start in 30 seconds</p>
+    <header className="py-5"><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">start in 30 seconds</p>
       <h1 className="font-display text-4xl font-black italic">Templates</h1>
       <p className="mt-1 text-[var(--muted)]">Pre-decorated scrapbook boards — tap one and it&apos;s yours to rearrange.</p></header>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -21,7 +21,7 @@ export default function TemplatesPage() {
           aria-label={`Start ${t.title} template`}>
           <div className={`relative aspect-[3/4] overflow-hidden ${bg.className}`} style={bg.style}>
             {itemsFor(preview.items, preview.board.id).slice(0, 5).map(i => (
-              <div key={i.id} className="absolute" style={{ left: `${(i.x/400)*100}%`, top: `${(i.y/700)*100}%`, width: `${(i.w/400)*100}%`, height: `${(i.h/700)*100}%`, transform: `rotate(${i.rotation}deg)` }}>
+              <div key={i.id} className="absolute" style={{ left: `${(i.x/390)*100}%`, top: `${(i.y/700)*100}%`, width: `${(i.w/390)*100}%`, height: `${(i.h/700)*100}%`, transform: `rotate(${i.rotation}deg)` }}>
                 <ItemView item={i} /></div>))}
           </div>
           <div className="p-3"><span className="text-2xl" aria-hidden>{t.emoji}</span>

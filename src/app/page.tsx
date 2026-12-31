@@ -45,7 +45,7 @@ export default function Home() {
 
     <section aria-label="Templates" className="mt-7">
       <div className="flex items-end justify-between"><h2 className="font-display text-2xl font-bold italic">Start in 30 seconds</h2>
-      <span className="font-hand text-xl text-[#b5522f]">pick a vibe ↓</span></div>
+      <span className="font-hand text-xl text-[#b5522f] dark:text-[#e8a07a]">pick a vibe ↓</span></div>
       <div className="no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2">
         {TEMPLATES.map(t => (<button key={t.id} onClick={() => startTemplate(t)} className="w-36 shrink-0 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left card-shadow active:scale-[.98]">
           <span className="text-4xl" aria-hidden>{t.emoji}</span>
@@ -69,7 +69,7 @@ export default function Home() {
             return (<article key={b.id} className="overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)] card-shadow">
               <Link href={`/board?id=${b.id}`} className="block" aria-label={`Open board ${b.title}`}>
                 <div className={`relative aspect-[3/4] overflow-hidden ${bg.className}`} style={bg.style}>
-                  {its.slice(0, 5).map(i => (<div key={i.id} className="absolute" style={{ left: `${(i.x / 400) * 100}%`, top: `${(i.y / 700) * 100}%`, width: `${(i.w / 400) * 100}%`, height: `${(i.h / 700) * 100}%`, transform: `rotate(${i.rotation}deg)` }}>
+                  {its.slice(0, 5).map(i => (<div key={i.id} className="absolute" style={{ left: `${(i.x / 390) * 100}%`, top: `${(i.y / 700) * 100}%`, width: `${(i.w / 390) * 100}%`, height: `${(i.h / 700) * 100}%`, transform: `rotate(${i.rotation}deg)` }}>
                     <ItemView item={i} /></div>))}
                   {its.length === 0 && <div className="grid h-full place-items-center text-4xl" aria-hidden>🌱</div>}
                 </div></Link>
@@ -97,7 +97,7 @@ export default function Home() {
         <label className="block text-sm font-bold">Board name<input className={`${inputCls} mt-1`} value={rename} onChange={e => setRename(e.target.value)} /></label>
         <button className={`${btnPrimary} w-full`} onClick={() => { renameBoard(menuBoard.id, rename); setMenuId(null); toast("Renamed ✏️"); }}><Pencil className="mr-1 inline" size={17}/> Save name</button>
         <button className={`${btnSoft} w-full`} onClick={() => { duplicateBoard(menuBoard.id); setMenuId(null); toast("Duplicated 📋"); }}><Copy className="mr-1 inline" size={17}/> Duplicate board</button>
-        <button className="min-h-12 w-full rounded-full bg-red-50 font-bold text-red-700" onClick={() => { deleteBoard(menuBoard.id); setMenuId(null); toast("Board deleted", "Undo", undoDelete); }}><Trash2 className="mr-1 inline" size={17}/> Delete board</button>
+        <button className="min-h-12 w-full rounded-full bg-red-50 font-bold text-red-700 dark:border dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-200" onClick={() => { deleteBoard(menuBoard.id); setMenuId(null); toast("Board deleted", "Undo", undoDelete); }}><Trash2 className="mr-1 inline" size={17}/> Delete board</button>
         <p className="flex items-center gap-1 text-center text-xs text-[var(--muted)]"><Sparkles size={14}/> Your dreams stay on your phone — no account, no cloud.</p>
       </div>}
     </BottomSheet>

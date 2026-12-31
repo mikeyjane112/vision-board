@@ -23,9 +23,9 @@ export default function GoalsPage() {
         const board = boards.find(b => b.id === g.boardId);
         return (<li key={g.id} className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 card-shadow">
           <div className="flex items-start justify-between gap-2"><div>
-            <p className="font-type text-[10px] uppercase tracking-[.2em] text-[#8a5a32]">{g.content.category ?? "Goal"}{g.content.targetDate ? ` · by ${g.content.targetDate}` : ""}</p>
+            <p className="font-type text-[10px] uppercase tracking-[.2em] text-[#8a5a32] dark:text-[#e8c9a0]">{g.content.category ?? "Goal"}{g.content.targetDate ? ` · by ${g.content.targetDate}` : ""}</p>
             <h2 className="font-display text-xl font-bold italic">{g.content.heading}</h2>
-            {board && <Link href={`/board?id=${board.id}`} className="text-sm font-bold text-[#b5522f] underline">on “{board.title}” →</Link>}</div>
+            {board && <Link href={`/board?id=${board.id}`} className="text-sm font-bold text-[#b5522f] underline dark:text-[#e8a07a]">on “{board.title}” →</Link>}</div>
             <span className="rounded-full bg-[#dde5d0] px-3 py-1 text-sm font-extrabold text-[#33402a]">{pct}%</span></div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--bg)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-[#7d8f69]" style={{ width: pct + "%" }} /></div>
