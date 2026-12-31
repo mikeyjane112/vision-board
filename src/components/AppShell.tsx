@@ -1,6 +1,5 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { useBoardStore } from "@/store/useBoardStore";
 import { initNative } from "@/lib/native";
 import { Dock } from "./Dock";
@@ -16,18 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setToasts(t => [...t.slice(-2), { id, msg, actionLabel, action }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), actionLabel ? 7000 : 3200);
   }, []);
-  useEffect(() => {
-    load();
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
-    Promise.resolve(initNative()).then(fn => {
-      if (typeof fn === "function") {
-        if (cancelled) fn();
-        else cleanup = fn;
-      }
-    }).catch(() => {});
-    return () => { cancelled = true; cleanup?.(); };
-  }, [load]);
+  useEffect(() => { load(); initNative(); }, [load]);
   useEffect(() => {
     const saved = localStorage.getItem("vb-theme");
     if (saved === "dark" || ((!saved || saved === "system") && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
@@ -35,10 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   return (<ToastCtx.Provider value={toast}>{children}<Dock/>
     <div aria-live="polite" className="fixed inset-x-0 bottom-32 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none">
-      {toasts.map(t => (<div key={t.id} className="pop pointer-events-auto flex items-center gap-2 rounded-full bg-[#3d2c1e] text-[#fff8ea] pl-4 pr-1 py-1 text-sm shadow-xl">
+      {toasts.map(t => (<div key={t.id} className="pop pointer-events-auto flex max-w-full -rotate-[.6deg] items-center gap-3 border-[1.5px] border-[#d8c49a] bg-[#fff6dc] py-2 pl-4 pr-2 text-sm font-semibold text-[#3a2a1c] shadow-[3px_4px_0_rgba(58,42,28,.22)]" style={{borderRadius:"3px 12px 4px 14px"}}>
         <span>{t.msg}</span>
-        {t.actionLabel && <button className="min-h-11 rounded-full bg-[#b5522f] px-3 font-bold" onClick={() => { t.action?.(); setToasts(x => x.filter(y => y.id !== t.id)); }}>{t.actionLabel}</button>}
-        <button aria-label="Dismiss notification" className="grid h-11 w-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-full hover:bg-white/10" onClick={() => setToasts(x => x.filter(y => y.id !== t.id))}><X size={16}/></button>
+        {t.actionLabel && <button className="min-h-11 shrink-0 rounded-[9px] border-2 border-[#7c3a20] bg-[#a94e2c] px-3 font-bold text-[#fff6e8]" onClick={() => { t.action?.(); setToasts(x => x.filter(y => y.id !== t.id)); }}>{t.actionLabel}</button>}
       </div>))}
     </div></ToastCtx.Provider>);
 }

@@ -27,10 +27,10 @@ export function smartPlacement(index: number, boardW: number, boardH: number, w:
 }
 export function goalProgress(steps?: {done:boolean}[]) { if (!steps?.length) return 0; return Math.round((steps.filter(s => s.done).length / steps.length) * 100); }
 export function milestoneMessage(count: number, target = 20) {
-  if (count >= target) return "Board complete — time to live it ✨";
-  if (count >= 15) return "Almost there. One brave wish more?";
-  if (count >= 10) return "Halfway to a board that pulls you forward.";
-  if (count >= 5) return "It's taking shape. Keep pinning.";
-  if (count >= 1) return "First wish pinned. The year is listening.";
-  return "Pin your first wish to begin.";
+  if (count >= target) return "board complete — ab jee ke dikhao";
+  if (count >= 15) return "bas thoda sa aur, phir jagah khatam";
+  if (count >= 10) return "aadha bhar gaya, achha lag raha hai";
+  if (count >= 5) return "shakal ban rahi hai";
+  if (count >= 1) return "shuruaat ho gayi, yahi sabse mushkil tha";
+  return "pehla pin lagao";
 }

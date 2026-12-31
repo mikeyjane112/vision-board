@@ -1,55 +1,65 @@
 import type { Board, BoardItem, ItemType } from "./types";
-import { uid, defaultTargetDate } from "./types";
-export { defaultTargetDate };
+import { uid } from "./types";
 
 export const PAPERS = [
-  { id: "parchment", label: "Aged parchment", bg: "#f6ead2", ink: "#3d2c1e" },
-  { id: "rose", label: "Dried rose", bg: "#f3d9d2", ink: "#5a2e2a" },
-  { id: "sage", label: "Pressed sage", bg: "#dde5d0", ink: "#33402a" },
-  { id: "denim", label: "Faded denim", bg: "#d3dde8", ink: "#2c3e55" },
-  { id: "honey", label: "Warm honey", bg: "#f7e3ae", ink: "#5a4310" },
-  { id: "cream", label: "Cream", bg: "#fffaf0", ink: "#3d2c1e" },
+  { id: "parchment", label: "Old notebook page", bg: "#f6ead2", ink: "#3a2a1c" },
+  { id: "rose", label: "Gulabi", bg: "#f3d9d2", ink: "#5a2e2a" },
+  { id: "sage", label: "Pista", bg: "#dde5d0", ink: "#33402a" },
+  { id: "denim", label: "Faded jeans", bg: "#d3dde8", ink: "#2c3e55" },
+  { id: "honey", label: "Haldi", bg: "#f7e3ae", ink: "#5a4310" },
+  { id: "cream", label: "Plain cream", bg: "#fffaf0", ink: "#3a2a1c" },
 ];
 export const BACKGROUNDS = [
-  { kind: "paper" as const, value: "parchment", label: "Parchment dots" },
-  { kind: "paper" as const, value: "cream", label: "Cream dots" },
-  { kind: "gradient" as const, value: "linear-gradient(160deg,#fde8d7,#f6d9e0 55%,#e3e0f5)", label: "Dawn blush" },
-  { kind: "gradient" as const, value: "linear-gradient(160deg,#e8f0dc,#fdf3d8 60%,#fde8d7)", label: "Meadow morning" },
-  { kind: "gradient" as const, value: "linear-gradient(160deg,#2e2a4a,#5b4a7a 60%,#b5654d)", label: "Midnight wish" },
-  { kind: "color" as const, value: "#f3ead8", label: "Warm sand" },
-  { kind: "color" as const, value: "#e7ecdf", label: "Sage wash" },
-  { kind: "texture" as const, value: "grid", label: "Notebook grid" },
+  { kind: "paper" as const, value: "parchment", label: "Notebook dots" },
+  { kind: "paper" as const, value: "cream", label: "Plain cream" },
+  { kind: "texture" as const, value: "grid", label: "Maths notebook" },
+  { kind: "color" as const, value: "#f7e3ae", label: "Haldi paper" },
+  { kind: "color" as const, value: "#e7ecdf", label: "Pista paper" },
+  { kind: "color" as const, value: "#f3d9d2", label: "Gulabi paper" },
+  { kind: "color" as const, value: "#d3dde8", label: "Denim paper" },
+  { kind: "color" as const, value: "#e8d5bd", label: "Mitti brown" },
 ];
 export const STICKER_CATEGORIES: Record<string, string[]> = {
-  "Life goals": ["🏠","💼","💰","🎓","💪","❤️","✈️","🚗","📚","🌱"],
-  "New year": ["🎉","🥂","🎆","🕛","📅","✨","🔥","⭐","🌙","☀️"],
-  "Vibes": ["🌸","🦋","🌈","🕊️","🧘","☕","🎧","🌊","🍀","🕯️"],
-  "Quotes": ["💭","✍️","📌","💌","🔖","🪶","💡","🎯","🧭","🗝️"],
-  "Funny": ["😎","🤞","🍕","🐸","👑","🚀","🦄","🍩","🎈","🪩"],
+  "Ghar & dil": ["🏠","❤️","☕","🪔","🌸","📞","🍲","🛋️","🌿","💌"],
+  "Kaam": ["💼","🎓","💰","📚","💻","🎯","🗝️","📈","✍️","🤝"],
+  "Naya saal": ["🎉","🎆","📅","⭐","🌙","☀️","🔥","🕛","🎈","✨"],
+  "Mood": ["🦋","🌈","🧘","🎧","🌊","🍀","🕯️","🌅","🚲","📷"],
+  "Masti": ["😎","🤞","🍕","🐸","👑","🚀","🍩","🪩","😴","🍦"],
 };
 export const IDEAS = [
-  "Move to a new city", "Run a 5K without stopping", "Build an emergency fund",
-  "Call home every Sunday", "Learn to cook one great dish", "Finish the project I keep putting off",
-  "Read 12 books this year", "Watch the sunrise by the water", "Ask for a raise",
-  "Make a new friend", "Get to bed before midnight", "Take a weekend train trip",
-  "Start before everything is perfect", "Keep a few houseplants alive", "Cook dinner for friends more often",
+  "Speak confidently in the Monday meeting, without rehearsing in my head",
+  "First salary se Amma ke liye kuch special",
+  "Goa trip with the same 4 idiots, finally out of the group chat",
+  "Clear the exam this time — notes ready, phone in the other room",
+  "Save ₹500 every week, no drama, no checking daily",
+  "Call home every Sunday, properly, not just 'haan kha liya'",
+  "Morning walk before the city wakes up, chai after",
+  "Learn to make one dish so well people ask for it",
+  "Finish the project I keep saying 'bas kal se' about",
+  "Read 10 pages before sleep instead of scrolling",
+  "Take the train somewhere just to watch the fields go by",
+  "Ask for the hike with numbers ready, not nervous laughter",
+  "Sleep by 11, at least on weekdays. Weekends, we'll see",
+  "One plant on the balcony, alive by December",
+  "Dance in the kitchen while the dal is on",
+  "Buy myself flowers on a random Tuesday",
 ];
 export const AFFIRMATIONS = [
-  "Steady progress adds up.",
-  "Focus on the next step, not the whole year.",
-  "Keep showing up, even on quiet days.",
-  "Simple plans are easier to stick with.",
-  "Do one small thing today that helps tomorrow.",
-  "Your own pace is fine.",
-  "Write it down so you remember it.",
+  "Slow bhi chalega. Bas ruko mat.",
+  "Aaj ek chhota pin. Aaj ke liye bas itna hi.",
+  "Har bura hafta nikal gaya hai. Record ab bhi 100% hai.",
+  "Perfect nahi chahiye. Bas sach wala plan chahiye.",
+  "Pehle chai. Phir woh wala email.",
+  "Tumhari speed late nahi hai. Tumhari hai.",
+  "Wahan chipkao jahan bura din bhi dikhe.",
 ];
 export const SCENES = [
-  { scene: "🌅", caption: "early mornings", gradient: "linear-gradient(160deg,#f6c177,#e88ca0 60%,#9ccfd8)" },
-  { scene: "🏔️", caption: "weekend hike", gradient: "linear-gradient(160deg,#a8c3a0,#5f7f6a 60%,#33523f)" },
-  { scene: "🌊", caption: "by the water", gradient: "linear-gradient(160deg,#9ccfd8,#4a7fa5 60%,#2c4a6b)" },
-  { scene: "🌸", caption: "spring days", gradient: "linear-gradient(160deg,#f7d6e0,#e88ca0 60%,#b5654d)" },
-  { scene: "🏙️", caption: "city lights", gradient: "linear-gradient(160deg,#f2d492,#d98e5f 60%,#7a4a3a)" },
-  { scene: "🌙", caption: "quiet nights", gradient: "linear-gradient(160deg,#4a4468,#2e2a4a 60%,#17142b)" },
+  { scene: "🌅", caption: "subah wali chai", gradient: "#f6d9a8" },
+  { scene: "🏔️", caption: "pahadon mein", gradient: "#dfe4cf" },
+  { scene: "🌊", caption: "samundar kinare", gradient: "#cfdde0" },
+  { scene: "🌸", caption: "khilne ka time", gradient: "#f3d9d2" },
+  { scene: "🏙️", caption: "naya sheher", gradient: "#e8d9b8" },
+  { scene: "🌙", caption: "raat bhar ke sapne", gradient: "#3a2c1f" },
 ];
 
 type Seed = [ItemType, Partial<BoardItem["content"]>, number, number, number, number, number];
@@ -61,51 +71,53 @@ function makeItems(boardId: string, seeds: Seed[]): BoardItem[] {
 }
 export interface Template { id: string; title: string; subtitle: string; emoji: string; seeds: Seed[] }
 const goal = (heading: string, category: string, steps: string[]): Partial<BoardItem["content"]> =>
-  ({ heading, category, targetDate: defaultTargetDate(), steps: steps.map((label, i) => ({ id: "s" + i + label.length, label, done: i === 0 })) });
+  ({ heading, category, targetDate: "2027-12-31", steps: steps.map((label, i) => ({ id: "s" + i + label.length, label, done: i === 0 })) });
 
 export const TEMPLATES: Template[] = [
-  { id: "reset", title: "2027 Reset", subtitle: "Fresh start for the year", emoji: "🌅", seeds: [
-    ["text", { text: "2027 plans", font: "serif", size: 34, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -2],
-    ["image", { ...SCENES[0] }, 24, 140, 160, 190, -4],
-    ["sticky", { heading: "This year", text: "Better mornings, fewer distractions, more time with good people.", paper: "rose" }, 205, 150, 150, 150, 3],
-    ["goal", goal("Move every day", "Health", ["Walk after dinner", "2 workouts a week", "Sleep by 11"]), 30, 370, 190, 170, 2],
-    ["sticker", { emoji: "✨" }, 300, 340, 64, 64, 8],
-    ["text", { text: "One step at a time.", font: "hand", size: 22, color: "#8a4b2f", align: "center" }, 90, 570, 220, 50, -1],
+  { id: "reset", title: "2027, aaram se", subtitle: "Slow start. No pressure, promise.", emoji: "🌅", seeds: [
+    ["text", { text: "2027, aaram se.", font: "serif", size: 31, color: "#3a2a1c", align: "center" }, 48, 52, 280, 54, -1.5],
+    ["image", { ...SCENES[0] }, 22, 132, 162, 196, -3.5],
+    ["sticky", { heading: "Is saal bas itna sa", text: "subah ki chai bina phone ke, Sunday ko ghar call, aur khud par thoda kam gussa.", paper: "rose" }, 202, 140, 162, 180, 2.5],
+    ["goal", goal("Roz thoda chalna hai", "Sehat", ["Dinner ke baad 15 min walk", "Hafta mein 2 baar exercise", "11 baje lights out"]), 28, 352, 202, 216, 1.5],
+    ["sticker", { emoji: "🪔" }, 302, 348, 60, 60, 7],
+    ["text", { text: "“dhire dhire, ho jayega.”", font: "hand", size: 24, color: "#8a4b2f", align: "center" }, 84, 586, 230, 48, -1],
   ]},
-  { id: "career", title: "Career Leap", subtitle: "Work and growth goals", emoji: "🚀", seeds: [
-    ["text", { text: "Next Chapter", font: "serif", size: 32, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -1],
-    ["goal", goal("Land the next role", "Career", ["Update portfolio", "Send 10 applications", "Practice interviews"]), 24, 150, 200, 180, -2],
-    ["image", { ...SCENES[4] }, 235, 145, 140, 170, 4],
-    ["sticky", { heading: "Reminder", text: "Finished beats perfect. Keep shipping.", paper: "honey" }, 40, 370, 160, 140, 2],
-    ["sticker", { emoji: "🎯" }, 280, 360, 64, 64, -6],
+  { id: "career", title: "Kaam wala saal", subtitle: "Interviews, first salary, thoda confidence", emoji: "💼", seeds: [
+    ["text", { text: "Kaam wala saal", font: "serif", size: 32, color: "#3a2a1c", align: "center" }, 62, 54, 252, 58, -1],
+    ["goal", goal("Meeting mein bolna hai, bina dare", "Kaam", ["Ek point pehle se likh ke rakho", "Pehle 10 minute mein bolo", "Galti ho toh bhi theek hai"]), 22, 136, 210, 222, -2],
+    ["image", { ...SCENES[4] }, 240, 138, 138, 176, 3.5],
+    ["sticky", { heading: "Yaad rakhna", text: "Perfect ka wait mat karo. Bhejo, phir sudhaaro. Salary day pe pehle bachat, phir treat.", paper: "honey" }, 36, 382, 172, 158, 2],
+    ["sticker", { emoji: "🎯" }, 282, 386, 62, 62, -6],
+    ["text", { text: "“mera kaam bolega.”", font: "hand", size: 24, color: "#8a4b2f", align: "center" }, 92, 578, 220, 48, 1],
   ]},
-  { id: "money", title: "Savings Plan", subtitle: "Steady money habits", emoji: "🌱", seeds: [
-    ["text", { text: "Savings Plan", font: "serif", size: 32, color: "#33402a", align: "center" }, 70, 60, 240, 60, 1],
-    ["goal", goal("Emergency fund", "Money", ["Open separate account", "Auto-save on payday", "Cover 3 months"]), 30, 150, 200, 180, -2],
-    ["sticky", { heading: "Rule", text: "Save on payday first, then spend comfortably.", paper: "sage" }, 235, 160, 145, 150, 3],
-    ["image", { ...SCENES[1] }, 60, 380, 170, 190, -3],
-    ["sticker", { emoji: "🍀" }, 300, 420, 64, 64, 6],
+  { id: "money", title: "Paise, bina panic", subtitle: "Bachat chhoti, neend achhi", emoji: "🌱", seeds: [
+    ["text", { text: "Paise, bina panic", font: "serif", size: 31, color: "#33402a", align: "center" }, 52, 54, 272, 58, 1],
+    ["goal", goal("Pehla emergency fund", "Paise", ["Alag account kholo", "Salary aate hi ₹2,000 side mein", "3 mahine ka kharcha jama"]), 26, 136, 208, 216, -2],
+    ["sticky", { heading: "Ek rule", text: "Pehle future-wale main ko do. Baaki paisa bina guilt ke kharch karo, chai bhi.", paper: "sage" }, 238, 150, 142, 164, 3],
+    ["image", { ...SCENES[1] }, 52, 378, 172, 196, -3],
+    ["sticker", { emoji: "🍀" }, 292, 424, 60, 60, 6],
   ]},
-  { id: "health", title: "Health & Energy", subtitle: "Daily fitness habits", emoji: "💪", seeds: [
-    ["text", { text: "Feel better", font: "serif", size: 32, color: "#5a2e2a", align: "center" }, 70, 60, 240, 60, -2],
-    ["image", { ...SCENES[2] }, 24, 145, 165, 195, -4],
-    ["goal", goal("Run a 5K", "Health", ["Week 1: walk and jog", "Week 4: reach 3K", "Run the full 5K"]), 210, 155, 175, 170, 2],
-    ["sticky", { heading: "Basics", text: "Good sleep, morning sunlight, steady meals.", paper: "rose" }, 60, 390, 180, 140, 1],
-    ["sticker", { emoji: "🧘" }, 300, 400, 64, 64, -5],
+  { id: "health", title: "Sehat, pyaar se", subtitle: "No crash diet. Bas roz thoda sa.", emoji: "🚲", seeds: [
+    ["text", { text: "Sehat, pyaar se", font: "serif", size: 32, color: "#5a2e2a", align: "center" }, 62, 54, 252, 58, -2],
+    ["image", { ...SCENES[2] }, 22, 138, 164, 198, -3.5],
+    ["goal", goal("5 km bina ruke", "Sehat", ["Pehla hafta: walk-run", "Chautha hafta: 3 km", "Ek din race wali feeling"]), 200, 142, 182, 214, 2],
+    ["sticky", { heading: "Bas ye chaar", text: "Neend. Dhoop. Ghar ka khana. Aur khud se naram baatein.", paper: "rose" }, 54, 376, 182, 148, 1],
+    ["sticker", { emoji: "🧘" }, 298, 396, 62, 62, -5],
   ]},
-  { id: "travel", title: "Travel List", subtitle: "Places to visit next", emoji: "✈️", seeds: [
-    ["text", { text: "Places to go", font: "serif", size: 34, color: "#2c3e55", align: "center" }, 80, 60, 220, 60, -1],
-    ["image", { ...SCENES[2] }, 24, 140, 170, 200, -4],
-    ["image", { ...SCENES[1] }, 210, 150, 160, 190, 3],
-    ["sticky", { heading: "First trip", text: "Pick the dates, book the train, pack light.", paper: "denim" }, 70, 390, 190, 140, -2],
-    ["sticker", { emoji: "🧭" }, 310, 380, 64, 64, 7],
+  { id: "travel", title: "Goa kab?", subtitle: "Group chat se bahar, train mein andar", emoji: "🌊", seeds: [
+    ["text", { text: "Goa kab?", font: "serif", size: 36, color: "#2c3e55", align: "center" }, 92, 54, 200, 58, -1],
+    ["image", { ...SCENES[2] }, 22, 134, 172, 202, -3.5],
+    ["image", { ...SCENES[1] }, 210, 144, 160, 190, 3],
+    ["sticky", { heading: "Pehla plan", text: "Date fix karo, ticket book karo, baaki sab raste mein ho jayega. Window seat meri.", paper: "denim" }, 62, 382, 196, 152, -2],
+    ["sticker", { emoji: "📷" }, 304, 386, 60, 60, 7],
+    ["text", { text: "“plan pakka, is baar.”", font: "hand", size: 24, color: "#2c3e55", align: "center" }, 88, 572, 220, 48, -1],
   ]},
-  { id: "love", title: "Home & Friends", subtitle: "Time with people you care about", emoji: "🏠", seeds: [
-    ["text", { text: "Home & friends", font: "serif", size: 30, color: "#5a2e2a", align: "center" }, 55, 60, 270, 60, 1],
-    ["image", { ...SCENES[3] }, 30, 150, 165, 195, -3],
-    ["sticky", { heading: "More of", text: "Long dinners, easy Sundays, checking in often.", paper: "rose" }, 215, 160, 155, 155, 3],
-    ["goal", goal("Host dinner monthly", "Love", ["Pick a date", "Keep the menu simple", "Put phones away"]), 55, 395, 195, 165, -1],
-    ["sticker", { emoji: "🕯️" }, 305, 420, 64, 64, -6],
+  { id: "love", title: "Ghar jaisa feel", subtitle: "Log, khana, aur lambi shaamein", emoji: "🏠", seeds: [
+    ["text", { text: "Ghar jaisa feel", font: "serif", size: 32, color: "#5a2e2a", align: "center" }, 62, 54, 252, 58, 1],
+    ["image", { ...SCENES[3] }, 28, 142, 164, 198, -3],
+    ["sticky", { heading: "Aur zyada ye", text: "Lambi dinner wali baatein, Sunday ki slow subah, aur 'dhyaan rakhna' bolna bina sharmaaye.", paper: "rose" }, 208, 150, 162, 172, 3],
+    ["goal", goal("Mahine mein ek baar sabko bulana", "Ghar", ["Date pehle fix karo", "Menu simple rakho: dal, sabzi, mithaas", "Phone side mein"]), 46, 374, 206, 214, -1],
+    ["sticker", { emoji: "🪔" }, 300, 420, 60, 60, -6],
   ]},
 ];
 
@@ -116,6 +128,6 @@ export function boardFromTemplate(t: Template): { board: Board; items: BoardItem
 }
 export function seedDemo(): { board: Board; items: BoardItem[] } {
   const { board, items } = boardFromTemplate(TEMPLATES[0]);
-  board.title = "My 2027"; board.subtitle = "Plans for the year ahead";
+  board.title = "Mera 2027"; board.subtitle = "jo chahiye, yahan chipka diya";
   return { board, items };
 }

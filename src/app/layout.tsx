@@ -7,12 +7,11 @@ const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const caveat = Caveat({ subsets: ["latin"], variable: "--font-hand" });
 const elite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-type" });
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://vision-board.app"),
-  title: { default: "Vision Board", template: "%s · Vision Board" },
-  description: "A simple, offline-first vision board for notes, photos, goals, and stickers. Everything stays on your device.",
+  title: { default: "Vision Board — jo chahiye, chipka do", template: "%s · Vision Board" },
+  description: "Ek scrapbook tumhare saal ke liye: wishes, photos aur chhote goals chipkao. Sab kuch sirf tumhare phone mein, koi account nahi.",
   manifest: "/manifest.webmanifest",
-  openGraph: { title: "Vision Board", description: "Keep your notes, photos, and goals in one place.", type: "website" },
-  twitter: { card: "summary_large_image", title: "Vision Board", description: "Notes, photos, and goals in one simple board." },
+  openGraph: { title: "Vision Board — jo chahiye, chipka do", description: "Wishes, photos aur chhote goals — ek scrapbook mein. Sirf tumhare phone par.", type: "website" },
+  twitter: { card: "summary_large_image", title: "Vision Board", description: "Jo chahiye, chipka do." },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Vision Board" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fbf3e2" };

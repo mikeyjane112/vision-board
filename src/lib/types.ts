@@ -17,9 +17,7 @@ export interface BoardBackground { kind: "paper" | "color" | "gradient" | "textu
 export interface Board {
   id: string; title: string; subtitle?: string; background: BoardBackground;
   layout: LayoutMode;
-  pinned?: boolean;
   createdAt: number; updatedAt: number;
 }
-export const defaultTargetDate = () => `${new Date().getFullYear()}-12-31`;
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 export const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-board";

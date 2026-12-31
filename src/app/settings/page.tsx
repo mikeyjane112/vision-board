@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Download, Upload, Trash2, Bell, Moon, Sun, MonitorSmartphone, Vibrate, ShieldCheck, Database } from "lucide-react";
+import { Download, Upload, Trash2, Bell, Moon, Sun, MonitorSmartphone, Vibrate } from "lucide-react";
 import { useBoardStore } from "@/store/useBoardStore";
 import { btnPrimary, btnSoft, inputCls } from "@/components/BottomSheet";
 import { useToast } from "@/components/AppShell";
@@ -11,15 +10,12 @@ import { scheduleDailyReminder, cancelDailyReminder, isNative } from "@/lib/nati
 
 type Theme = "light" | "dark" | "system";
 export default function SettingsPage() {
-  const router = useRouter();
   const toast = useToast(); const store = useBoardStore();
   const [theme, setTheme] = useState<Theme>("system");
   const [reminderOn, setReminderOn] = useState(false); const [reminder, setReminder] = useState("08:00");
   const [haptics, setHaptics] = useState(true);
   const [usage, setUsage] = useState<string>("…");
   const [pending, setPending] = useState<ParsedBackup | null>(null);
-  const [confirmReplace, setConfirmReplace] = useState(false);
-  const [pendingLargeExport, setPendingLargeExport] = useState<{ json: string; mb: number } | null>(null);
   const [confirmText, setConfirmText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -28,151 +24,115 @@ export default function SettingsPage() {
     setReminder(localStorage.getItem("vb-reminder") ?? "08:00");
     setReminderOn(localStorage.getItem("vb-reminder-on") === "1");
     setHaptics(localStorage.getItem("vb-haptics") !== "off");
-  }, []);
-  const dataRev = `${store.boards.length}:${store.items.length}:${store.savedAt ?? 0}`;
-  useEffect(() => {
-    let cancelled = false;
-    if (navigator.storage?.estimate) {
-      navigator.storage.estimate()
-        .then(e => {
-          if (!cancelled) setUsage(`${((e.usage ?? 0) / 1048576).toFixed(2)} MB used on this device`);
-        })
-        .catch(() => {
-          if (!cancelled) setUsage("storage size unavailable");
-        });
-    } else {
-      const timer = setTimeout(() => {
-        if (cancelled) return;
-        const approx = new Blob([useBoardStore.getState().exportAll()]).size;
-        setUsage(`≈${(approx / 1048576).toFixed(2)} MB of board data`);
-      }, 0);
-      return () => { cancelled = true; clearTimeout(timer); };
-    }
-    return () => { cancelled = true; };
-  }, [dataRev]);
+    const approx = new Blob([store.exportAll()]).size;
+    if (navigator.storage?.estimate) navigator.storage.estimate().then(e =>
+      setUsage(`phone mein lagbhag ${((e.usage ?? approx) / 1048576).toFixed(2)} MB jagah le raha hai`)).catch(() =>
+      setUsage(`lagbhag ${(approx / 1048576).toFixed(2)} MB ka data hai`));
+    else setUsage(`lagbhag ${(approx / 1048576).toFixed(2)} MB ka data hai`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.boards.length, store.items.length]);
   const applyTheme = (t: Theme) => { setTheme(t); localStorage.setItem("vb-theme", t);
     const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", dark); };
-  const performExport = async (json: string) => {
-    const how = await downloadOrShare(backupFilename(), json);
-    setPendingLargeExport(null);
-    toast(how === "shared" ? "Backup shared" : `Backup downloaded: ${backupFilename()}`);
-  };
   const exportAll = async () => {
     const json = store.exportAll(); const mb = new Blob([json]).size / 1048576;
-    if (mb > 20) { setPendingLargeExport({ json, mb }); return; }
-    await performExport(json);
+    if (mb > 20 && !confirm(`Copy ${mb.toFixed(1)} MB ki hai, photos ke saath. Phir bhi bhejun?`)) return;
+    const how = await downloadOrShare(backupFilename(), json);
+    toast(how === "shared" ? "Copy bhej di — kahin safe rakh lena" : `Copy download ho gayi: ${backupFilename()}`);
   };
   const pickImport = async (f: File) => {
-    try { setPending(parseBackup(await f.text())); setConfirmReplace(false); }
-    catch (e) { setPending(null); setConfirmReplace(false); toast(String((e as Error).message)); }
+    try { setPending(parseBackup(await f.text())); }
+    catch (e) { setPending(null); toast(String((e as Error).message)); }
   };
   const doImport = (mode: "merge" | "replace") => { if (!pending) return;
-    if (mode === "replace" && !confirmReplace) { setConfirmReplace(true); return; }
-    store.importBackup(pending.boards, pending.items, mode); setPending(null); setConfirmReplace(false);
-    toast(`Restored ${pending.boards.length} board(s) and ${pending.items.length} pins`); };
-  const updateReminderTime = (nextTime: string) => {
-    setReminder(nextTime);
-    localStorage.setItem("vb-reminder", nextTime);
-    if (reminderOn) {
-      void scheduleDailyReminder(nextTime, AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length])
-        .then(r => {
-          toast(r === "native" ? `Daily reminder moved to ${nextTime}` : r === "web"
-            ? `Reminder updated for ${nextTime}`
-            : "Notifications are blocked. Your daily note still appears on Home.");
-        });
-    }
-  };
+    if (mode === "replace" && !confirm("Abhi wale saare boards hata ke ye copy rakh dun? Pakka na ho toh pehle apni copy nikaal lo.")) return;
+    store.importBackup(pending.boards, pending.items, mode); setPending(null);
+    toast(`Aa gaye wapas — ${pending.boards.length} board, ${pending.items.length} pins`); };
   const toggleReminder = async (on: boolean) => {
     setReminderOn(on); localStorage.setItem("vb-reminder-on", on ? "1" : "0");
     localStorage.setItem("vb-reminder", reminder);
-    if (!on) { await cancelDailyReminder(); toast("Daily reminder turned off"); return; }
+    if (!on) { await cancelDailyReminder(); toast("Subah wala note band kar diya"); return; }
     const r = await scheduleDailyReminder(reminder, AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length]);
-    toast(r === "native" ? `Daily reminder set for ${reminder}` : r === "web"
-      ? "Daily reminder enabled (full scheduled notifications work in the Android app)"
-      : "Notifications are blocked. Your daily note still appears on Home.");
+    toast(r === "native" ? `Roz ${reminder} baje ek chhota sa note milega` : r === "web"
+      ? "Note on hai — Android app mein roz notification aayega, yahan Home par dikhega"
+      : "Notification band hai phone mein, par note Home par phir bhi dikhega");
   };
-  const wipe = async () => { if (confirmText !== "DELETE") { toast("Type DELETE to confirm"); return; }
-    await store.wipeAll(); setConfirmText(""); toast("All data deleted from this device"); router.push("/"); };
+  const wipe = async () => { if (confirmText !== "DELETE") { toast("Pakka karne ke liye DELETE likho"); return; }
+    await store.wipeAll(); setConfirmText(""); toast("Sab saaf kar diya is phone se"); location.href = "/"; };
   return (<main className="mx-auto w-full max-w-xl px-4 pb-36 safe-t">
-    <header className="py-5"><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">backup & preferences</p>
-      <h1 className="font-display text-4xl font-black italic">Settings</h1></header>
+    <header className="py-5">
+      <p className="font-type text-[11px] uppercase tracking-[.22em] text-[#8a5a32]">tumhara phone, tumhare sapne</p>
+      <h1 className="font-display text-[38px] font-black leading-tight">Settings</h1>
+      <p className="font-hand text-[21px] text-[var(--muted)]">yeh wala page diary ke aakhri panne jaisa hai</p>
+    </header>
 
-    <section className="space-y-3 rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-5 card-shadow" aria-label="Backup and restore">
-      <h2 className="font-display flex items-center gap-2 text-xl font-bold italic"><Database size={20}/> Backup & restore</h2>
-      <p className="text-sm text-[var(--muted)]">{store.boards.length} board(s), {store.items.length} pins, {usage}. Photos are included in the file.</p>
-      <button className={`${btnPrimary} w-full text-lg`} onClick={exportAll}><Download className="mr-1 inline" size={18}/> Export all my data</button>
-      {pendingLargeExport && (<div className="rounded-3xl border-2 border-dashed border-[#b5522f] bg-[var(--bg)] p-4" role="group" aria-label="Confirm large backup export">
-        <p className="text-sm font-bold">Your backup is {pendingLargeExport.mb.toFixed(1)} MB (photos embedded). Export anyway?</p>
-        <div className="mt-3 flex gap-2">
-          <button className={`${btnPrimary} flex-1`} onClick={() => performExport(pendingLargeExport.json)}>Export anyway</button>
-          <button className={btnSoft} onClick={() => setPendingLargeExport(null)}>Cancel</button>
-        </div></div>)}
-      <button className={`${btnSoft} w-full`} onClick={() => fileRef.current?.click()}><Upload className="mr-1 inline" size={17}/> Import / restore from backup</button>
+    <section className="index-card relative space-y-3 rounded-[14px] py-5 pl-12 pr-5" aria-label="Backup and restore">
+      <span className="tape-corner -top-2.5 left-10 -rotate-3" aria-hidden />
+      <p className="stamp text-[#8a4b2f]">copy sambhal ke</p>
+      <h2 className="font-display text-[22px] font-bold leading-tight">Apne boards ki copy rakho</h2>
+      <p className="text-[15px] leading-relaxed text-[var(--muted)]">
+        {store.boards.length} board, {store.items.length} pins — {usage}. Ek file mein sab aa jayega, photos ke saath.
+        Phone badlo toh yehi file wapas la degi sab kuch.
+      </p>
+      <button className={`${btnPrimary} w-full text-lg`} onClick={exportAll}><Download className="mr-1 inline" size={18}/> Meri copy nikaalo</button>
+      <button className={`${btnSoft} w-full`} onClick={() => fileRef.current?.click()}><Upload className="mr-1 inline" size={17}/> Purani copy wapas lao</button>
       <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose backup file"
         onChange={e => { const f = e.target.files?.[0]; if (f) pickImport(f); e.target.value = ""; }} />
-      {pending && (<div className="rounded-3xl border-2 border-dashed border-[#b5522f] bg-[var(--bg)] p-4" role="group" aria-label="Import preview">
-        <p className="font-extrabold">Found {pending.boards.length} board(s) and {pending.items.length} pins ({pending.sizeMb.toFixed(2)} MB).</p>
-        {(pending.droppedOrphans ?? 0) > 0 && (
-          <p className="mt-1 rounded-2xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
-            Warning: {pending.droppedOrphans} orphaned item{pending.droppedOrphans === 1 ? "" : "s"} without a matching board will be skipped.
-          </p>
-        )}
-        <p className="mt-1 text-sm text-[var(--muted)]">{confirmReplace
-          ? "Replace ALL current boards with this backup? Export first if unsure."
-          : "Merge keeps your current boards too. Replace wipes them first."}</p>
-        <div className="mt-3 flex gap-2">
-          {!confirmReplace ? (
-            <>
-              <button className={`${btnPrimary} flex-1`} onClick={() => doImport("merge")}>Merge</button>
-              <button className="min-h-12 flex-1 rounded-full bg-red-50 font-bold text-red-700 dark:border dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-200" onClick={() => doImport("replace")}>Replace all</button>
-              <button className={btnSoft} onClick={() => { setPending(null); setConfirmReplace(false); }}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <button className="min-h-12 flex-1 rounded-full bg-red-600 px-4 font-extrabold text-white" onClick={() => doImport("replace")}>Confirm replace</button>
-              <button className={btnSoft} onClick={() => setConfirmReplace(false)}>Back</button>
-            </>
-          )}
+      {pending && (<div className="rounded-[12px] border-2 border-dashed border-[#a94e2c] bg-[var(--bg)] p-4" role="group" aria-label="Import preview">
+        <p className="font-extrabold">Is file mein {pending.boards.length} board aur {pending.items.length} pins mile ({pending.sizeMb.toFixed(2)} MB).</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">“Saath rakho” matlab abhi wale boards bhi rahenge. “Badal do” matlab sirf ye copy rahegi.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button className={`${btnPrimary} flex-1`} onClick={() => doImport("merge")}>Saath rakho</button>
+          <button className="min-h-12 flex-1 rounded-[12px] border-[1.5px] border-red-200 bg-red-50 font-bold text-red-700" onClick={() => doImport("replace")}>Badal do</button>
+          <button className={btnSoft} onClick={() => setPending(null)}>Rehne do</button>
         </div></div>)}
     </section>
 
-    <section className="mt-4 space-y-4 rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-5 card-shadow" aria-label="Preferences">
-      <h2 className="font-display text-xl font-bold italic">Preferences</h2>
-      <div><p className="mb-2 text-sm font-extrabold">Theme</p>
+    <section className="index-card relative mt-5 space-y-5 rounded-[14px] py-5 pl-12 pr-5" aria-label="Preferences">
+      <span className="tape-corner -top-2.5 right-10 rotate-3" aria-hidden />
+      <h2 className="font-display text-[22px] font-bold leading-tight">Jaise tumhe pasand hai</h2>
+      <div><p className="mb-2 text-sm font-extrabold">Roshni kaisi rakhein?</p>
         <div className="flex gap-2" role="group" aria-label="Theme">
-          {([["light", Sun, "Light"], ["dark", Moon, "Dark"], ["system", MonitorSmartphone, "System"]] as const).map(([t, Icon, label]) => (
+          {([["light", Sun, "Din"], ["dark", Moon, "Raat"], ["system", MonitorSmartphone, "Phone jaisa"]] as const).map(([t, Icon, label]) => (
             <button key={t} aria-pressed={theme === t} onClick={() => applyTheme(t)}
-              className={`flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full font-bold ${theme === t ? "bg-[#b5522f] text-white" : "bg-[var(--bg)] border border-[var(--line)]"}`}>
+              className={`flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] px-1 font-bold ${theme === t ? "border-2 border-[#7c3a20] bg-[#a94e2c] text-[#fff6e8]" : "border-[1.5px] border-[var(--line)] bg-[var(--bg)]"}`}>
               <Icon size={17}/> {label}</button>))}
         </div></div>
-      <div className="flex items-center gap-3">
-        <div className="flex-1"><p className="font-extrabold"><Bell className="mr-1 inline" size={17}/> Daily affirmation</p>
-          <p className="text-sm text-[var(--muted)]">{isNative() ? "A gentle local notification, scheduled on-device." : "Shows on Home; daily notifications work in the Android app."}</p></div>
-        <input aria-label="Reminder time" type="time" className="min-h-11 rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-3" value={reminder}
-          onChange={e => updateReminderTime(e.target.value)} />
-        <button role="switch" aria-checked={reminderOn} aria-label="Daily affirmation reminder" onClick={() => toggleReminder(!reminderOn)}
-          className={`h-11 w-[68px] shrink-0 rounded-full p-1 transition ${reminderOn ? "bg-[#7d8f69]" : "bg-[var(--line)]"}`}>
-          <span className={`block h-9 w-9 rounded-full bg-white shadow transition-transform ${reminderOn ? "translate-x-6" : ""}`} /></button>
+      <div className="border-t border-dashed border-[var(--line)] pt-4">
+        <p className="font-extrabold"><Bell className="mr-1 inline" size={17}/> Subah wala chhota note</p>
+        <p className="mt-0.5 text-sm leading-relaxed text-[var(--muted)]">{isNative() ? "Roz subah ek line, phone se hi aayegi. Koi server nahi jaagta iske liye." : "Yahan Home par dikhta hai. Android app mein roz notification ban ke aayega."}</p>
+        <div className="mt-3 flex items-center gap-3">
+          <input aria-label="Reminder time" type="time" className="min-h-11 flex-1 rounded-[10px] border-[1.5px] border-[var(--line)] bg-[var(--paper)] px-3" value={reminder}
+            onChange={e => { setReminder(e.target.value); localStorage.setItem("vb-reminder", e.target.value); }} />
+          <button role="switch" aria-checked={reminderOn} aria-label="Daily affirmation reminder" onClick={() => toggleReminder(!reminderOn)}
+            className={`h-11 w-[68px] shrink-0 rounded-full p-1 transition ${reminderOn ? "bg-[#71855c]" : "bg-[var(--line)]"}`}>
+            <span className={`block h-9 w-9 rounded-full bg-white shadow transition-transform ${reminderOn ? "translate-x-6" : ""}`} /></button>
+        </div>
       </div>
-      <div className="flex items-center gap-3">
-        <div className="flex-1"><p className="font-extrabold"><Vibrate className="mr-1 inline" size={17}/> Haptics</p>
-          <p className="text-sm text-[var(--muted)]">A tiny buzz when you pin something (Android app).</p></div>
+      <div className="flex items-center gap-3 border-t border-dashed border-[var(--line)] pt-4">
+        <div className="flex-1"><p className="font-extrabold"><Vibrate className="mr-1 inline" size={17}/> Chhota sa buzz</p>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Pin lagao toh phone halka sa kaanpe (Android app mein).</p></div>
         <button role="switch" aria-checked={haptics} aria-label="Haptics" onClick={() => { const v = !haptics; setHaptics(v); localStorage.setItem("vb-haptics", v ? "on" : "off"); }}
-          className={`h-11 w-[68px] shrink-0 rounded-full p-1 transition ${haptics ? "bg-[#7d8f69]" : "bg-[var(--line)]"}`}>
+          className={`h-11 w-[68px] shrink-0 rounded-full p-1 transition ${haptics ? "bg-[#71855c]" : "bg-[var(--line)]"}`}>
           <span className={`block h-9 w-9 rounded-full bg-white shadow transition-transform ${haptics ? "translate-x-6" : ""}`} /></button>
       </div>
-      <p className="text-sm text-[var(--muted)]">Reduced motion follows your system setting automatically.</p>
+      <p className="text-sm text-[var(--muted)]">Phone mein “kam movement” on hai toh app khud hi shaant ho jayegi.</p>
     </section>
 
-    <section className="mt-4 space-y-3 rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-5 card-shadow" aria-label="Privacy and danger zone">
-      <h2 className="font-display flex items-center gap-2 text-xl font-bold italic"><ShieldCheck size={20}/> Privacy</h2>
-      <p className="text-sm text-[var(--muted)]">Boards live in this device&apos;s local storage and work offline. No account, no server, no tracking. Data only leaves when you export or share it.</p>
-      <p className="text-sm font-bold">Vision Board v0.1.0</p>
-      <label className="block text-sm font-extrabold text-red-700 dark:text-red-300">Delete all data (type DELETE to confirm)
-        <input className={`${inputCls} mt-1`} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="DELETE" autoComplete="off" /></label>
-      <button className="min-h-12 w-full rounded-full bg-red-600 font-extrabold text-white disabled:opacity-40" disabled={confirmText !== "DELETE"} onClick={wipe}>
-        <Trash2 className="mr-1 inline" size={17}/> Delete everything on this device</button>
+    <section className="paper-card relative mt-5 space-y-3 rounded-[14px] p-5" aria-label="Privacy and danger zone">
+      <p className="stamp text-[#55663f]">sirf tumhara</p>
+      <h2 className="font-display text-[22px] font-bold leading-tight">Ye sab phone se bahar nahi jata</h2>
+      <p className="text-[15px] leading-relaxed text-[var(--muted)]">
+        Koi account nahi, koi server nahi, koi tracking nahi. Boards isi phone mein rehte hain aur bina net ke chalte hain.
+        Kuch bahar jayega toh sirf tab, jab <em>tum</em> khud copy nikaalo ya photo share karo.
+      </p>
+      <p className="font-hand text-[20px] text-[var(--muted)]">Vision Board v0.1.0 — haathon se banaya hua</p>
+      <div className="border-t border-dashed border-[var(--line)] pt-4">
+        <label className="block text-sm font-extrabold text-red-700">Sab kuch mitaana hai? Pakka karne ke liye DELETE likho
+          <input className={`${inputCls} mt-1`} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="DELETE" autoComplete="off" /></label>
+        <button className="mt-3 min-h-12 w-full rounded-[12px] border-2 border-red-800 bg-red-600 font-extrabold text-white shadow-[2px_3px_0_rgba(58,42,28,.3)] disabled:opacity-40" disabled={confirmText !== "DELETE"} onClick={wipe}>
+          <Trash2 className="mr-1 inline" size={17}/> Is phone se sab mita do</button>
+      </div>
     </section>
   </main>);
 }

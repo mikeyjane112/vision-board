@@ -1,42 +1,22 @@
 "use client";
 /** Capacitor native helpers. Every call is guarded so web/PWA is unaffected. */
 import { Capacitor } from "@capacitor/core";
-import { AFFIRMATIONS } from "./data";
-const REMINDER_IDS = [2027, 2028, 2029, 2030, 2031, 2032, 2033];
 export const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
-let backListener: { remove: () => Promise<void> } | null = null;
-let initInFlight = false;
-const cleanupBackListener = () => {
-  if (!backListener) return;
-  const handle = backListener;
-  backListener = null;
-  void handle.remove().catch(() => {});
-};
-export async function initNative(): Promise<(() => void) | undefined> {
-  if (!isNative()) return undefined;
-  if (backListener || initInFlight) return cleanupBackListener;
-  initInFlight = true;
+export async function initNative() {
+  if (!isNative()) return;
   try {
     const [{ StatusBar, Style }, { SplashScreen }, { App }] = await Promise.all([
       import("@capacitor/status-bar"), import("@capacitor/splash-screen"), import("@capacitor/app")]);
     await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     await StatusBar.setBackgroundColor({ color: "#fbf3e2" }).catch(() => {});
     await SplashScreen.hide().catch(() => {});
-    if (!backListener) {
-      backListener = await App.addListener("backButton", ({ canGoBack }) => {
-        if (canGoBack || location.pathname !== "/") history.back(); else App.exitApp();
-      });
-    }
-    return cleanupBackListener;
-  } catch {
-    /* native shell still works without plugins */
-    return undefined;
-  } finally {
-    initInFlight = false;
-  }
+    App.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack || location.pathname !== "/") history.back(); else App.exitApp();
+    });
+  } catch { /* native shell still works without plugins */ }
 }
 export async function haptic() {
-  if (!isNative() || (typeof localStorage !== "undefined" && localStorage.getItem("vb-haptics") === "off")) return;
+  if (!isNative() || localStorage.getItem("vb-haptics") === "off") return;
   try { const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
     await Haptics.impact({ style: ImpactStyle.Light }); } catch { /* ignore */ }
 }
@@ -49,7 +29,7 @@ export async function shareFileNative(blob: Blob, filename: string, title: strin
     const base64 = await new Promise<string>((res, rej) => { const r = new FileReader();
       r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
     const written = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
-    await Share.share({ title, text: "My vision board ✨ Pin yours too!", files: [written.uri] });
+    await Share.share({ title, text: "Mera vision board — tum bhi banao, maza aayega", files: [written.uri] });
     return true;
   } catch { return false; }
 }
@@ -62,15 +42,12 @@ export async function scheduleDailyReminder(time: string, body: string): Promise
       const { LocalNotifications } = await import("@capacitor/local-notifications");
       const perm = await LocalNotifications.requestPermissions();
       if (perm.display !== "granted") return "denied";
-      await LocalNotifications.cancel({ notifications: REMINDER_IDS.map(id => ({ id })) }).catch(() => {});
-      const base = new Date(); base.setHours(hh || 8, mm || 0, 0, 0);
-      if (base.getTime() <= Date.now()) base.setDate(base.getDate() + 1);
-      const notifications = REMINDER_IDS.map((id, i) => {
-        const at = new Date(base); at.setDate(base.getDate() + i);
-        const msg = i === 0 && body ? body : AFFIRMATIONS[i % AFFIRMATIONS.length];
-        return { id, title: "Vision Board", body: msg, schedule: { at, allowWhileIdle: true } };
-      });
-      await LocalNotifications.schedule({ notifications });
+      await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }).catch(() => {});
+      const at = new Date(); at.setHours(hh || 8, mm || 0, 0, 0);
+      if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+      await LocalNotifications.schedule({ notifications: [{
+        id: 2027, title: "Vision Board 🌅", body, schedule: { at, every: "day", allowWhileIdle: true },
+      }] });
       return "native";
     } catch { return "denied"; }
   }
@@ -84,5 +61,5 @@ export async function scheduleDailyReminder(time: string, body: string): Promise
 export async function cancelDailyReminder() {
   if (!isNative()) return;
   try { const { LocalNotifications } = await import("@capacitor/local-notifications");
-    await LocalNotifications.cancel({ notifications: REMINDER_IDS.map(id => ({ id })) }); } catch { /* ignore */ }
+    await LocalNotifications.cancel({ notifications: [{ id: 2027 }] }); } catch { /* ignore */ }
 }

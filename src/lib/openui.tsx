@@ -9,75 +9,66 @@
 import { defineComponent, createLibrary, useRenderNode } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 import type { Board, BoardItem } from "./types";
-import { uid, defaultTargetDate } from "./types";
-import { BACKGROUNDS, PAPERS, SCENES } from "./data";
+import { uid, slugify } from "./types";
+import { BACKGROUNDS, SCENES } from "./data";
 import { smartPlacement } from "./canvas-math";
-
-const AFFIRMATION_TONES: Record<string, string> = {
-  gentle: "bg-[#f3d9d2] text-[#5a2e2a]",
-  bold: "bg-[#3d2c1e] text-[#fff6e5]",
-  playful: "bg-[#f7e3ae] text-[#5a4310]",
-};
+import { SceneArt } from "@/components/ItemView";
 
 const AffirmationCard = defineComponent({
   name: "AffirmationCard", description: "A warm affirmation the user reads daily",
   props: z.object({ text: z.string().describe("Short affirmation, under 12 words"), tone: z.enum(["gentle","bold","playful"]).optional() }),
-  component: ({ props }) => {
-    const toneClass = AFFIRMATION_TONES[props.tone ?? "gentle"] ?? AFFIRMATION_TONES.gentle;
-    return (<article className={`relative rounded-2xl p-4 card-shadow ${toneClass}`}><span className="washi" aria-hidden/>
-      <p className="font-type text-[10px] uppercase tracking-[.2em]">daily affirmation</p>
-      <p className="font-display mt-1 text-xl font-bold italic leading-tight">{props.text}</p></article>);
-  },
+  component: ({ props }) => (<article className="relative -rotate-1 bg-[#f3d9d2] p-4 text-[#5a2e2a] card-shadow" style={{borderRadius:"2px 10px 3px 12px"}}><span className="washi" aria-hidden/>
+    <p className="font-type text-[10px] uppercase tracking-[.2em]">subah wala note</p>
+    <p className="font-hand mt-1 text-[24px] leading-[1.1]">{props.text}</p></article>),
 });
 const GoalCard = defineComponent({
   name: "GoalCard", description: "A goal with 3 small checkbox steps",
   props: z.object({ title: z.string(), category: z.string(), steps: z.array(z.string()).describe("Exactly 3 tiny first steps") }),
-  component: ({ props }) => (<article className="relative rounded-2xl bg-[#fffdf6] p-4 text-[#3d2c1e] card-shadow stitch"><span className="washi" aria-hidden/>
-    <p className="font-type text-[10px] uppercase tracking-[.2em] text-[#8a5a32]">{props.category}</p>
-    <h3 className="font-display text-lg font-bold italic">{props.title}</h3>
-    <ul className="mt-2 space-y-1 text-sm font-semibold">{(props.steps ?? []).map((s: string, i: number) => <li key={i}>☐ {s}</li>)}</ul></article>),
+  component: ({ props }) => (<article className="relative rotate-[.6deg] bg-[#fffdf6] p-4 text-[#3a2a1c] card-shadow stitch" style={{borderRadius:"4px 10px 5px 8px"}}><span className="washi washi-c" aria-hidden/>
+    <p className="font-type text-[10px] uppercase tracking-[.18em] text-[#8a5a32]">{props.category}</p>
+    <h3 className="font-display text-lg font-bold leading-tight">{props.title}</h3>
+    <ul className="mt-2 space-y-1.5 text-sm font-semibold">{(props.steps ?? []).map((s: string, i: number) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-0.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-[4px] border-2 border-[#b98a5a] bg-white text-[10px]">{i === 0 ? "✓" : ""}</span><span className={i === 0 ? "line-through opacity-55" : ""}>{s}</span></li>)}</ul></article>),
 });
 const Polaroid = defineComponent({
   name: "Polaroid", description: "A photo idea / image prompt shown as a polaroid",
   props: z.object({ scene: z.string().describe("One emoji for the scene"), caption: z.string().describe("2-4 word handwritten caption"), prompt: z.string().describe("Image-generation prompt for this photo") }),
-  component: ({ props }) => (<figure className="relative rounded-md bg-[#fffdf6] p-2 pb-8 card-shadow"><span className="washi" aria-hidden/>
-    <div className="grid aspect-[4/3] place-items-center rounded-sm bg-gradient-to-br from-[#f6c177] via-[#e88ca0] to-[#9ccfd8] text-6xl">{props.scene}</div>
-    <figcaption className="font-hand absolute inset-x-0 bottom-1 text-center text-xl text-[#5a4632]">{props.caption}</figcaption></figure>),
+  component: ({ props }) => (<figure className="relative -rotate-2 bg-[#fffdf6] p-2 pb-8 card-shadow" style={{borderRadius:"3px 5px 4px 6px"}}><span className="washi washi-b" aria-hidden/>
+    <div className="aspect-[5/4] overflow-hidden"><SceneArt scene={props.scene} caption={props.caption} /></div>
+    <figcaption className="font-hand absolute inset-x-1 bottom-1 truncate text-center text-xl leading-6 text-[#5a4632]">{props.caption}</figcaption></figure>),
 });
 const Sticker = defineComponent({
   name: "Sticker", description: "A single emoji sticker",
   props: z.object({ emoji: z.string(), label: z.string().optional() }),
-  component: ({ props }) => <div className="grid place-items-center py-2 text-6xl" role="img" aria-label={props.label ?? "sticker"}>{props.emoji}</div>,
+  component: ({ props }) => <div className="grid place-items-center py-3 text-5xl" style={{filter:"drop-shadow(1px 2px 0 rgba(58,42,28,.25))"}} role="img" aria-label={props.label ?? "sticker"}>{props.emoji}</div>,
 });
 const QuoteCard = defineComponent({
   name: "QuoteCard", description: "A short original quote (never attribute invented quotes to real people)",
   props: z.object({ text: z.string(), author: z.string().optional() }),
-  component: ({ props }) => (<blockquote className="rounded-2xl bg-[#dde5d0] p-4 text-[#33402a] card-shadow">
-    <p className="font-display text-lg italic leading-snug">“{props.text}”</p>
+  component: ({ props }) => (<blockquote className="rotate-[.8deg] bg-[#dde5d0] p-4 text-[#33402a] card-shadow" style={{borderRadius:"3px 11px 4px 9px"}}>
+    <p className="font-display text-lg leading-snug">“{props.text}”</p>
     {props.author && <cite className="font-hand text-lg not-italic">— {props.author}</cite>}</blockquote>),
 });
 const ChecklistCard = defineComponent({
   name: "ChecklistCard", description: "A tiny checklist for the week",
   props: z.object({ title: z.string(), items: z.array(z.string()) }),
-  component: ({ props }) => (<article className="rounded-2xl bg-[#f7e3ae] p-4 text-[#5a4310] card-shadow">
-    <h3 className="font-display text-lg font-bold italic">{props.title}</h3>
-    <ul className="mt-1 space-y-1 text-sm font-semibold">{(props.items ?? []).map((s: string, i: number) => <li key={i}>☐ {s}</li>)}</ul></article>),
+  component: ({ props }) => (<article className="-rotate-[.7deg] bg-[#f7e3ae] p-4 text-[#5a4310] card-shadow" style={{borderRadius:"2px 9px 3px 11px"}}>
+    <h3 className="font-display text-lg font-bold leading-tight">{props.title}</h3>
+    <ul className="mt-1.5 space-y-1.5 text-sm font-semibold">{(props.items ?? []).map((s: string, i: number) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-0.5 h-[17px] w-[17px] shrink-0 rounded-[4px] border-2 border-[#b98a5a] bg-white/70" />{s}</li>)}</ul></article>),
 });
 const WishNote = defineComponent({
   name: "WishNote", description: "A handwritten wish on coloured paper",
   props: z.object({ heading: z.string(), text: z.string(), paper: z.enum(["parchment","rose","sage","denim","honey"]).optional() }),
-  component: ({ props }) => {
-    const paper = PAPERS.find(p => p.id === props.paper) ?? PAPERS[0];
-    return (<article className="relative rounded-lg p-4 card-shadow" style={{ background: paper.bg, color: paper.ink }}><span className="washi" aria-hidden/>
-      <h3 className="font-display font-bold italic">{props.heading}</h3><p className="font-hand text-[22px] leading-tight">{props.text}</p></article>);
-  },
+  component: ({ props }) => (<article className="relative rotate-1 bg-[#f6ead2] p-4 text-[#3a2a1c] card-shadow" style={{borderRadius:"2px 9px 3px 12px"}}><span className="washi washi-d" aria-hidden/>
+    <h3 className="font-display font-bold">{props.heading}</h3><p className="font-hand text-[22px] leading-[1.12]">{props.text}</p></article>),
 });
 function VisionBoardView({ title, subtitle, items }: { title: string; subtitle: string; items?: unknown[] }) {
   const render = useRenderNode();
-  return (<section className="board-paper stitch rounded-[24px] p-4">
-    <h2 className="font-display text-center text-3xl font-black italic text-[#3d2c1e]">{title}</h2>
-    <p className="font-hand text-center text-2xl text-[#b5522f]">{subtitle}</p>
-    <div className="mt-4 grid grid-cols-2 gap-3 [&>*:nth-child(odd)]:-rotate-1 [&>*:nth-child(even)]:rotate-1">
+  return (<section className="board-paper stitch relative rounded-[16px] p-4 pt-5">
+    <span className="tape-corner -top-2.5 left-10 -rotate-3" aria-hidden />
+    <span className="tape-corner -top-2.5 right-10 rotate-3" aria-hidden />
+    <h2 className="font-display text-center text-[30px] font-black leading-tight text-[#3a2a1c]">{title}</h2>
+    <p className="font-hand text-center text-[23px] leading-tight text-[#a94e2c]">{subtitle}</p>
+    <div className="mt-4 grid grid-cols-2 items-start gap-3.5">
       {(items ?? []).map((node, i) => <div key={i}>{render(node)}</div>)}
     </div></section>);
 }
@@ -93,22 +84,22 @@ export const visionLibrary = createLibrary({
 });
 /** Prompt generated from the library — kept for a future optional LLM; generation today is 100% on-device. */
 export const visionSystemPrompt = () => visionLibrary.prompt({
-  preamble: "You design warm, scrapbook-style vision boards. Reply ONLY with OpenUI Lang for one VisionBoard root. Be specific, kind and practical; never invent quotes attributed to real people; keep every text short enough for a phone card.",
+  preamble: "You design warm, hand-made scrapbook vision boards for an Indian user. Reply ONLY with OpenUI Lang for one VisionBoard root. Write like a person, in warm Indian English with light Hinglish where natural: specific wishes (exams, first salary, Goa trip, calling Amma), no marketing filler, no invented quotes attributed to real people, every text short enough for a phone card.",
   additionalRules: ["Include 6-8 items mixing AffirmationCard, GoalCard, Polaroid, WishNote, QuoteCard, ChecklistCard and one Sticker.", "GoalCard steps must be tiny and doable this week."],
-  examples: [`root = VisionBoard("My 2027", "plans for the year", [AffirmationCard("One step at a time.", "gentle"), Sticker("✨", "sparkle")])`],
+  examples: [`root = VisionBoard("Mera 2027", "aaram se, par pakka", [AffirmationCard("Slow bhi chalega. Bas ruko mat.", "gentle"), Sticker("🪔", "diya")])`],
 });
 
 /* ---------- deterministic local generator (offline / no LLM key) ---------- */
 export interface GenerateInput { theme: string; focus: string[]; vibe: string }
-const FOCUS_MAP: Record<string, {goal:string;steps:string[];scene:number;wish:string}> = {
-  Career: { goal: "Finish the project I care about", steps: ["Update portfolio", "Send 3 outreach emails", "Share a first version"], scene: 4, wish: "Work I enjoy doing, with room to grow." },
-  Money: { goal: "Build a steady savings buffer", steps: ["Open a separate account", "Set an auto-transfer", "Skip one impulse buy"], scene: 1, wish: "A cushion in the bank and less money stress." },
-  Health: { goal: "Feel stronger and more rested", steps: ["Walk after dinner", "Two workouts this week", "Lights out by 11"], scene: 2, wish: "More energy during the day and better sleep." },
-  Travel: { goal: "Plan a trip somewhere new", steps: ["Pick a destination", "Book the flight or train", "Pack light and go"], scene: 2, wish: "A week off somewhere I have never been." },
-  Love: { goal: "Spend more time with friends", steps: ["Text an old friend", "Host a casual dinner", "Make plans for the weekend"], scene: 3, wish: "Good company around the table more often." },
-  Home: { goal: "Make home feel comfortable", steps: ["Tidy one corner", "Add a plant by the window", "Reset on Sunday evening"], scene: 0, wish: "A quiet, uncluttered place to unwind." },
-  Learning: { goal: "Build a new skill steadily", steps: ["Practice 20 minutes a day", "Finish one small project", "Write down what I learned"], scene: 5, wish: "Steady progress without rushing it." },
-  Creativity: { goal: "Make more time for hobbies", steps: ["Sketch or write daily", "Share work in progress", "Finish one piece"], scene: 3, wish: "Making things just because I like to." },
+const FOCUS_MAP: Record<string, {goal:string;steps:string[];scene:number;wish:string;label:string}> = {
+  Career: { label: "Kaam", goal: "Meeting mein apni baat rakhna", steps: ["Ek point pehle likh ke rakho", "Pehle 10 minute mein bolo", "Kaam dikhao, sharmao mat"], scene: 4, wish: "Kaam aisa jo mera lage, aur paisa bhi izzat wala mile." },
+  Money: { label: "Paise", goal: "Pehla emergency fund", steps: ["Alag account kholo", "Salary aate hi thoda side mein", "Ek weekend bina faltu kharch"], scene: 1, wish: "Bank balance dekh ke neend na ude, bas itna sa sukoon." },
+  Health: { label: "Sehat", goal: "Roz thoda chalna, bina drama", steps: ["Dinner ke baad 15 min walk", "Hafta mein do baar exercise", "11 baje phone side mein"], scene: 2, wish: "Shareer ka khayal, pyaar se — sazaa ki tarah nahi." },
+  Travel: { label: "Ghoomna", goal: "Ek trip pakki karni hai", steps: ["Jagah aur date fix karo", "Ticket pehle book karo", "Bag halka, plan dheela"], scene: 2, wish: "Kisi nayi jagah ki subah, chai haath mein, koi jaldi nahi." },
+  Love: { label: "Log", goal: "Apno ko time dena hai", steps: ["Ek purane dost ko call karo", "Ghar par simple sa khana rakho", "Achhi baat bol do, mann mein mat rakho"], scene: 3, wish: "Table par log, plate mein khana, aur baatein lambi wali." },
+  Home: { label: "Ghar", goal: "Ek kona apna sa banana hai", steps: ["Ek kursi, ek lamp, bas", "Khidi ke paas ek paudha", "Sunday ko 20 min safai"], scene: 0, wish: "Ghar aana matlab saans chhodna. Bas waisa wala feel." },
+  Learning: { label: "Seekhna", goal: "Is baar seekh ke dikhana hai", steps: ["Roz 20 minute, phone door", "Ek chhoti si cheez bana ke dikhao", "Kisi aur ko sikha do"], scene: 5, wish: "Exam ho ya skill — is baar beech mein nahi chhodna." },
+  Creativity: { label: "Banana", goal: "Phir se kuch banana shuru", steps: ["Roz ek page ya ek sketch", "Adhoora kaam bhi dikha do", "Ek cheez poori karke rakho"], scene: 3, wish: "Haathon se bani cheez, bina dare share ki hui." },
 };
 const q = (s: string) => JSON.stringify(s);
 export function localGenerate(input: GenerateInput): { lang: string; title: string } {
@@ -116,17 +107,17 @@ export function localGenerate(input: GenerateInput): { lang: string; title: stri
   const theme = input.theme.trim() || "My next chapter";
   const title = theme.length > 28 ? theme.slice(0, 28) : theme;
   const items: string[] = [
-    `AffirmationCard(${q(`I am building the habit to ${input.vibe || "show up consistently"}.`)}, "gentle")`,
+    `AffirmationCard(${q(`Main aisa insaan banna chahta/chahti hoon jo ${input.vibe || "roz thoda sa aage badhta hai"}.`)}, "gentle")`,
   ];
   focus.forEach((f, i) => { const m = FOCUS_MAP[f] ?? FOCUS_MAP.Career; const sc = SCENES[m.scene];
-    items.push(`GoalCard(${q(m.goal)}, ${q(f)}, [${m.steps.map(q).join(", ")}])`);
-    if (i === 0) items.push(`Polaroid(${q(sc.scene)}, ${q(sc.caption)}, ${q(`${m.wish}`)})`);
-    if (i === 1) items.push(`WishNote(${q("Note for later")}, ${q(m.wish)}, "rose")`);
+    items.push(`GoalCard(${q(m.goal)}, ${q(m.label)}, [${m.steps.map(q).join(", ")}])`);
+    if (i === 0) items.push(`Polaroid(${q(sc.scene)}, ${q(sc.caption)}, ${q(`Warm film photo: ${m.wish} Golden hour, scrapbook polaroid, no text.`)})`);
+    if (i === 1) items.push(`WishNote(${q("Is saal bas ye")}, ${q(m.wish)}, "rose")`);
   });
-  items.push(`QuoteCard(${q("Keep the goal where you can see it.")})`);
-  items.push(`ChecklistCard(${q("This week")}, [${q("Add a photo")}, ${q("Take one small step")}, ${q("Check back Sunday")}])`);
-  items.push(`Sticker("✨", "sparkle")`);
-  const lang = `root = VisionBoard(${q(title)}, ${q("plans worth keeping")}, [\n  ${items.join(",\n  ")}\n])`;
+  items.push(`QuoteCard(${q("Jo roz dikhta hai, wahi dheere dheere ho bhi jata hai.")})`);
+  items.push(`ChecklistCard(${q("Is hafte, chhota sa")}, [${q("Ek photo chipkao")}, ${q("10 minute wala ek kadam")}, ${q("Kisi ek ko bata do")}])`);
+  items.push(`Sticker("🪔", "diya")`);
+  const lang = `root = VisionBoard(${q(title)}, ${q("jo chahiye, yahan chipka diya")}, [\n  ${items.join(",\n  ")}\n])`;
   return { lang, title };
 }
 
@@ -136,44 +127,11 @@ function stringArgs(call: string): string[] {
   while ((m = re.exec(call))) { try { out.push(JSON.parse(`"${m[1]}"`)); } catch { out.push(m[1]); } }
   return out;
 }
-function parseCalls(lang: string): Array<{ name: string; inner: string }> {
-  const out: Array<{ name: string; inner: string }> = [];
-  const nameRe = /(AffirmationCard|GoalCard|Polaroid|Sticker|QuoteCard|ChecklistCard|WishNote)\s*\(/g;
-  let m: RegExpExecArray | null;
-  while ((m = nameRe.exec(lang))) {
-    const name = m[1];
-    const start = nameRe.lastIndex;
-    let depth = 1;
-    let inStr = false;
-    let escape = false;
-    let i = start;
-    for (; i < lang.length; i++) {
-      const ch = lang[i];
-      if (inStr) {
-        if (escape) escape = false;
-        else if (ch === "\\") escape = true;
-        else if (ch === '"') inStr = false;
-      } else {
-        if (ch === '"') inStr = true;
-        else if (ch === "(") depth++;
-        else if (ch === ")") {
-          depth--;
-          if (depth === 0) break;
-        }
-      }
-    }
-    if (depth === 0) {
-      out.push({ name, inner: lang.slice(start, i) });
-      nameRe.lastIndex = i + 1;
-    }
-  }
-  return out;
-}
 export function langToBoard(lang: string, fallbackTitle: string): { board: Board; items: BoardItem[] } {
   const now = Date.now(); const id = uid();
   const titleMatch = lang.match(/VisionBoard\(\s*"((?:[^"\\]|\\.)*)"/);
   const title = titleMatch ? stringArgs(titleMatch[0])[0] : fallbackTitle;
-  const board: Board = { id, title: title || fallbackTitle, subtitle: "Custom layout", background: BACKGROUNDS[0],
+  const board: Board = { id, title: title || fallbackTitle, subtitle: "jo chahiye, yahan chipka diya", background: BACKGROUNDS[0],
     layout: "freeform", createdAt: now, updatedAt: now };
   const items: BoardItem[] = [];
   const push = (type: BoardItem["type"], content: BoardItem["content"], w: number, h: number) => {
@@ -181,21 +139,23 @@ export function langToBoard(lang: string, fallbackTitle: string): { board: Board
     items.push({ id: uid() + items.length, boardId: id, type, content, x: pos.x, y: pos.y, w, h,
       rotation: items.length % 2 ? 2 : -2, z: items.length + 1, createdAt: now, updatedAt: now });
   };
-  push("text", { text: board.title, font: "serif", size: 32, color: "#3d2c1e", align: "center" }, 250, 64);
-  for (const { name, inner } of parseCalls(lang)) {
-    const a = stringArgs(inner);
+  push("text", { text: board.title, font: "serif", size: 31, color: "#3a2a1c", align: "center" }, 256, 62);
+  const callRe = /(AffirmationCard|GoalCard|Polaroid|Sticker|QuoteCard|ChecklistCard|WishNote)\(([\s\S]*?)\)(?=\s*[,)\]])/g;
+  let m: RegExpExecArray | null;
+  while ((m = callRe.exec(lang))) {
+    const [, name, inner] = m; const a = stringArgs(inner);
     if (!a.length) continue;
-    if (name === "AffirmationCard") push("sticky", { heading: "Daily affirmation", text: a[0], paper: "rose" }, 170, 150);
-    else if (name === "GoalCard") push("goal", { heading: a[0], category: a[1] ?? "Goal", targetDate: defaultTargetDate(),
-      steps: a.slice(2, 5).map((label, i) => ({ id: "g" + i + label.length, label, done: false })) }, 200, 185);
+    if (name === "AffirmationCard") push("sticky", { heading: "Subah wala note", text: a[0], paper: "rose" }, 172, 164);
+    else if (name === "GoalCard") push("goal", { heading: a[0], category: a[1] ?? "Goal", targetDate: "2027-12-31",
+      steps: a.slice(2, 5).map((label, i) => ({ id: "g" + i + label.length, label, done: false })) }, 202, 198);
     else if (name === "Polaroid") { const sc = SCENES.find(s => s.scene === a[0]) ?? SCENES[0];
       push("image", { scene: a[0], caption: a[1] ?? sc.caption, gradient: sc.gradient, alt: a[2] }, 160, 190); }
     else if (name === "Sticker") push("sticker", { emoji: a[0] }, 64, 64);
     else if (name === "QuoteCard") push("text", { text: `“${a[0]}”`, font: "serif", size: 21, color: "#33402a", align: "center" }, 210, 90);
-    else if (name === "ChecklistCard") push("goal", { heading: a[0], category: "This week",
+    else if (name === "ChecklistCard") push("goal", { heading: a[0], category: "Is hafte",
       steps: a.slice(1, 5).map((label, i) => ({ id: "c" + i + label.length, label, done: false })) }, 195, 175);
     else if (name === "WishNote") push("sticky", { heading: a[0], text: a[1] ?? "", paper: a[2] ?? "parchment" }, 165, 155);
   }
-  if (items.length < 2) push("sticky", { heading: "My wish", text: fallbackTitle, paper: "honey" }, 170, 150);
-  return { board, items };
+  if (items.length < 2) push("sticky", { heading: "Meri wish", text: fallbackTitle, paper: "honey" }, 172, 158);
+  void slugify; return { board, items };
 }

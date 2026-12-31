@@ -52,11 +52,7 @@ const args = existsSync(bin)
   : ["capacitor-assets", "generate", "--android"];
 
 console.log("Running capacitor-assets generate --android ...");
-const result = spawnSync(command, args, {
-  cwd: root,
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
+const result = spawnSync(command, args, { cwd: root, stdio: "inherit" });
 if (result.error) {
   console.error(`Failed to run capacitor-assets: ${result.error.message}`);
   process.exit(1);

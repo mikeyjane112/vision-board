@@ -23,23 +23,6 @@ describe("store", () => {
     expect(useBoardStore.getState().boards.length).toBe(1);
     expect(useBoardStore.getState().items.length).toBe(items.length);
   });
-  it("supports multi-step delete undo stack and board pinning", () => {
-    const s = useBoardStore.getState();
-    const b1 = s.createBoard("First board");
-    const b2 = s.createBoard("Second board");
-    useBoardStore.getState().toggleBoardPin(b1.id);
-    expect(useBoardStore.getState().boards.find(x => x.id === b1.id)?.pinned).toBe(true);
-    useBoardStore.getState().toggleBoardPin(b1.id);
-    expect(useBoardStore.getState().boards.find(x => x.id === b1.id)?.pinned).toBe(false);
-    useBoardStore.getState().deleteBoard(b1.id);
-    useBoardStore.getState().deleteBoard(b2.id);
-    expect(useBoardStore.getState().boards.some(x => x.id === b1.id || x.id === b2.id)).toBe(false);
-    useBoardStore.getState().undoDelete();
-    expect(useBoardStore.getState().boards.some(x => x.id === b2.id)).toBe(true);
-    expect(useBoardStore.getState().boards.some(x => x.id === b1.id)).toBe(false);
-    useBoardStore.getState().undoDelete();
-    expect(useBoardStore.getState().boards.some(x => x.id === b1.id)).toBe(true);
-  });
   it("templates seed non-empty boards", () => {
     for (const t of TEMPLATES) { const { items } = boardFromTemplate(t); expect(items.length).toBeGreaterThanOrEqual(5); }
   });
