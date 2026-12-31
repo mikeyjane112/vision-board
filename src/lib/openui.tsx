@@ -95,20 +95,20 @@ export const visionLibrary = createLibrary({
 export const visionSystemPrompt = () => visionLibrary.prompt({
   preamble: "You design warm, scrapbook-style vision boards. Reply ONLY with OpenUI Lang for one VisionBoard root. Be specific, kind and practical; never invent quotes attributed to real people; keep every text short enough for a phone card.",
   additionalRules: ["Include 6-8 items mixing AffirmationCard, GoalCard, Polaroid, WishNote, QuoteCard, ChecklistCard and one Sticker.", "GoalCard steps must be tiny and doable this week."],
-  examples: [`root = VisionBoard("My 2027", "softly, bravely", [AffirmationCard("Small pins, big year.", "gentle"), Sticker("✨", "sparkle")])`],
+  examples: [`root = VisionBoard("My 2027", "plans for the year", [AffirmationCard("One step at a time.", "gentle"), Sticker("✨", "sparkle")])`],
 });
 
 /* ---------- deterministic local generator (offline / no LLM key) ---------- */
 export interface GenerateInput { theme: string; focus: string[]; vibe: string }
 const FOCUS_MAP: Record<string, {goal:string;steps:string[];scene:number;wish:string}> = {
-  Career: { goal: "Ship the thing I'm proud of", steps: ["Refresh portfolio", "Send 3 brave emails", "Ship v1 on Friday"], scene: 4, wish: "Work that feels like mine, paid like it matters." },
-  Money: { goal: "Calm money, growing savings", steps: ["Open a separate account", "Auto-save on payday", "One no-spend weekend"], scene: 1, wish: "Future-me is funded and unbothered." },
-  Health: { goal: "Strong, rested, energised", steps: ["Walk after dinner", "Two workouts this week", "Lights out by 11"], scene: 2, wish: "A body I live in kindly, every day." },
-  Travel: { goal: "See somewhere new", steps: ["Pick the place", "Book the train/flight", "Pack light, go"], scene: 2, wish: "Sunrise in a place I've never woken up." },
-  Love: { goal: "More people, more often", steps: ["Text one old friend", "Host a simple dinner", "Say the kind thing"], scene: 3, wish: "A table that's always a little bit full." },
-  Home: { goal: "A home that exhales", steps: ["One cosy corner", "Plants by the window", "Sunday reset ritual"], scene: 0, wish: "Coming home feels like a deep breath." },
-  Learning: { goal: "Learn it properly this time", steps: ["20 minutes daily", "Build one tiny project", "Teach someone else"], scene: 5, wish: "Curious, patient, quietly getting good." },
-  Creativity: { goal: "Make things again", steps: ["One page/sketch daily", "Share imperfect work", "Finish one piece"], scene: 3, wish: "Made by hand, shared without fear." },
+  Career: { goal: "Finish the project I care about", steps: ["Update portfolio", "Send 3 outreach emails", "Share a first version"], scene: 4, wish: "Work I enjoy doing, with room to grow." },
+  Money: { goal: "Build a steady savings buffer", steps: ["Open a separate account", "Set an auto-transfer", "Skip one impulse buy"], scene: 1, wish: "A cushion in the bank and less money stress." },
+  Health: { goal: "Feel stronger and more rested", steps: ["Walk after dinner", "Two workouts this week", "Lights out by 11"], scene: 2, wish: "More energy during the day and better sleep." },
+  Travel: { goal: "Plan a trip somewhere new", steps: ["Pick a destination", "Book the flight or train", "Pack light and go"], scene: 2, wish: "A week off somewhere I have never been." },
+  Love: { goal: "Spend more time with friends", steps: ["Text an old friend", "Host a casual dinner", "Make plans for the weekend"], scene: 3, wish: "Good company around the table more often." },
+  Home: { goal: "Make home feel comfortable", steps: ["Tidy one corner", "Add a plant by the window", "Reset on Sunday evening"], scene: 0, wish: "A quiet, uncluttered place to unwind." },
+  Learning: { goal: "Build a new skill steadily", steps: ["Practice 20 minutes a day", "Finish one small project", "Write down what I learned"], scene: 5, wish: "Steady progress without rushing it." },
+  Creativity: { goal: "Make more time for hobbies", steps: ["Sketch or write daily", "Share work in progress", "Finish one piece"], scene: 3, wish: "Making things just because I like to." },
 };
 const q = (s: string) => JSON.stringify(s);
 export function localGenerate(input: GenerateInput): { lang: string; title: string } {
@@ -116,17 +116,17 @@ export function localGenerate(input: GenerateInput): { lang: string; title: stri
   const theme = input.theme.trim() || "My next chapter";
   const title = theme.length > 28 ? theme.slice(0, 28) : theme;
   const items: string[] = [
-    `AffirmationCard(${q(`I am becoming someone who ${input.vibe || "shows up gently and often"}.`)}, "gentle")`,
+    `AffirmationCard(${q(`I am building the habit to ${input.vibe || "show up consistently"}.`)}, "gentle")`,
   ];
   focus.forEach((f, i) => { const m = FOCUS_MAP[f] ?? FOCUS_MAP.Career; const sc = SCENES[m.scene];
     items.push(`GoalCard(${q(m.goal)}, ${q(f)}, [${m.steps.map(q).join(", ")}])`);
-    if (i === 0) items.push(`Polaroid(${q(sc.scene)}, ${q(sc.caption)}, ${q(`Warm film photo: ${m.wish} Golden hour, scrapbook polaroid, no text.`)})`);
-    if (i === 1) items.push(`WishNote(${q("This year I…")}, ${q(m.wish)}, "rose")`);
+    if (i === 0) items.push(`Polaroid(${q(sc.scene)}, ${q(sc.caption)}, ${q(`${m.wish}`)})`);
+    if (i === 1) items.push(`WishNote(${q("Note for later")}, ${q(m.wish)}, "rose")`);
   });
-  items.push(`QuoteCard(${q("Make it visible, then make it real.")})`);
-  items.push(`ChecklistCard(${q("This week, tiny")}, [${q("Pin one photo")}, ${q("Do one 10-minute step")}, ${q("Tell one person")}])`);
+  items.push(`QuoteCard(${q("Keep the goal where you can see it.")})`);
+  items.push(`ChecklistCard(${q("This week")}, [${q("Add a photo")}, ${q("Take one small step")}, ${q("Check back Sunday")}])`);
   items.push(`Sticker("✨", "sparkle")`);
-  const lang = `root = VisionBoard(${q(title)}, ${q("pin it like you mean it")}, [\n  ${items.join(",\n  ")}\n])`;
+  const lang = `root = VisionBoard(${q(title)}, ${q("plans worth keeping")}, [\n  ${items.join(",\n  ")}\n])`;
   return { lang, title };
 }
 
@@ -173,7 +173,7 @@ export function langToBoard(lang: string, fallbackTitle: string): { board: Board
   const now = Date.now(); const id = uid();
   const titleMatch = lang.match(/VisionBoard\(\s*"((?:[^"\\]|\\.)*)"/);
   const title = titleMatch ? stringArgs(titleMatch[0])[0] : fallbackTitle;
-  const board: Board = { id, title: title || fallbackTitle, subtitle: "Generated with OpenUI ✨", background: BACKGROUNDS[0],
+  const board: Board = { id, title: title || fallbackTitle, subtitle: "Custom layout", background: BACKGROUNDS[0],
     layout: "freeform", createdAt: now, updatedAt: now };
   const items: BoardItem[] = [];
   const push = (type: BoardItem["type"], content: BoardItem["content"], w: number, h: number) => {

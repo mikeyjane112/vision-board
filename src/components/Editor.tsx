@@ -103,7 +103,7 @@ export function Editor({ boardId }: { boardId: string }) {
     const item: BoardItem = { id: uid(), boardId, type, content, x: pos.x, y: pos.y, w, h,
       rotation: items.length % 2 ? 2.5 : -2.5, z: Math.max(0, ...items.map(i => i.z)) + 1, createdAt: Date.now(), updatedAt: Date.now() };
     commit([...items, item]); setSelected(item.id); setConfetti(c => c + 1); setSheet(null); haptic();
-    toast(`Pinned 📌 ${items.length + 1}/20 wishes — ${milestoneMessage(items.length + 1)}`);
+    toast(`Added (${items.length + 1}/20). ${milestoneMessage(items.length + 1)}`);
   };
 
   /* ---- gestures: drag / pinch-scale / two-finger rotate / long-press / double-tap ---- */
@@ -182,8 +182,8 @@ export function Editor({ boardId }: { boardId: string }) {
       const file = new File([blob], `${board.title.replace(/\s+/g, "-").toLowerCase()}-vision-board.png`, { type: "image/png" });
       if (share && await sharePngNative(blob, file.name, board.title)) return;
       if (share && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: board.title, text: "My vision board ✨ Pin yours too!" }); return; }
-      const a = document.createElement("a"); a.href = url; a.download = file.name; a.click(); toast("Saved as PNG 🖼️ — post it anywhere");
-    } catch { toast("Export hiccup — try removing URL photos (CORS) and retry"); }
+      const a = document.createElement("a"); a.href = url; a.download = file.name; a.click(); toast("Saved as PNG");
+    } catch { toast("Could not export image. Try removing external URL photos and retry."); }
   };
 
   const exportStory = async () => {
@@ -198,7 +198,7 @@ export function Editor({ boardId }: { boardId: string }) {
       const w = 960, h = Math.min(1500, (img.height / img.width) * w);
       ctx.drawImage(img, 60, 220, w, h);
       ctx.font = "italic 44px Georgia, serif"; ctx.fillStyle = "#b5522f";
-      ctx.fillText("pin the life you're becoming ✨", 540, 220 + h + 110);
+      ctx.fillText("keep what matters in sight", 540, 220 + h + 110);
       const blob = await new Promise<Blob | null>(res => c.toBlob(res, "image/png"));
       if (!blob) throw new Error("no blob");
       if (await sharePngNative(blob, "vision-board-story.png", board.title)) return;
@@ -207,8 +207,8 @@ export function Editor({ boardId }: { boardId: string }) {
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = objUrl; a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
-      toast("Story image saved 📱 1080×1920");
-    } catch { toast("Story export hiccup — try the PNG export"); }
+      toast("Saved story image (1080×1920)");
+    } catch { toast("Could not create story image. Try the PNG export instead."); }
   };
   const exportBoardJson = async () => { if (!board) return;
     const json = JSON.stringify({ app: "vision-board", version: 1, exportedAt: new Date().toISOString(), board, items }, null, 2);
@@ -216,7 +216,7 @@ export function Editor({ boardId }: { boardId: string }) {
     toast("Board backup exported 📦 import it from Settings"); };
   const bg = useMemo(() => board ? boardBgStyle(board.background) : { className: "board-paper" }, [board]);
   if (!store.loaded || !ready) return <main className="mx-auto max-w-xl p-4"><div className="aspect-[9/16] animate-pulse rounded-[28px] bg-[var(--surface)]" aria-label="Loading board" /></main>;
-  if (!board) return <main className="mx-auto max-w-xl p-8 text-center"><p className="text-5xl">🗺️</p><h1 className="font-display mt-2 text-2xl italic">This board wandered off</h1>
+  if (!board) return <main className="mx-auto max-w-xl p-8 text-center"><p className="text-5xl">🗺️</p><h1 className="font-display mt-2 text-2xl italic">Board not found</h1>
     <Link href="/" className={`${btnPrimary} mt-4 inline-flex`}>Back to your boards</Link></main>;
 
   return (<main className="mx-auto w-full max-w-3xl px-3 pb-40 safe-t">
@@ -268,7 +268,7 @@ export function Editor({ boardId }: { boardId: string }) {
           </div>
         ) : (
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: BW, height: BH, transform: `scale(${scale})` }}>
-            <p className="font-hand pointer-events-none absolute inset-x-0 top-3 text-center text-[26px] text-[#8a5a32]">{board.subtitle ?? "pin wishes, photos & stickers — drag them anywhere"}</p>
+            <p className="font-hand pointer-events-none absolute inset-x-0 top-3 text-center text-[26px] text-[#8a5a32]">{board.subtitle ?? "drag items anywhere on the board"}</p>
             {[...items].sort((a,b)=>a.z-b.z).map(i => (
               <div key={i.id} role="group" tabIndex={0} aria-label={`${i.type} item${i.content.text ? ": " + i.content.text.slice(0, 40) : ""}. Arrow keys move, brackets rotate, plus/minus resize.`}
                 className={`absolute cursor-grab active:cursor-grabbing ${selected === i.id ? "outline-[3px] outline-dashed outline-[#b5522f] outline-offset-4 rounded-lg" : ""}`}
@@ -278,8 +278,8 @@ export function Editor({ boardId }: { boardId: string }) {
                 <ItemView item={i} onToggleStep={sid => commit(items.map(x => x.id === i.id ? { ...x, content: { ...x.content, steps: x.content.steps?.map(s => s.id === sid ? { ...s, done: !s.done } : s) } } : x))} />
               </div>))}
             {items.length === 0 && <div className="absolute inset-0 grid place-items-center p-10 text-center">
-              <div><p className="text-6xl">🌱</p><p className="font-display mt-2 text-2xl font-bold italic">A fresh page</p>
-              <p className="font-hand text-2xl text-[#b5522f]">tap Add and pin your first wish</p></div></div>}
+              <div><p className="text-6xl">🌱</p><p className="font-display mt-2 text-2xl font-bold italic">Empty board</p>
+              <p className="font-hand text-2xl text-[#b5522f]">tap Add to put something on it</p></div></div>}
           </div>)}
       </div>
       <p className="mt-2 text-center text-xs font-semibold text-[var(--muted)]">Drag to move · pinch to resize & rotate · double-tap to edit · long-press for options · drop a photo anywhere</p>
@@ -378,13 +378,13 @@ export function Editor({ boardId }: { boardId: string }) {
           }
         }} /></label>
     </BottomSheet>
-    <BottomSheet open={sheet === "share"} onClose={() => setSheet(null)} title="Share your year ✨">
+    <BottomSheet open={sheet === "share"} onClose={() => setSheet(null)} title="Share board">
       <div className="space-y-3">
         <button className={`${btnPrimary} w-full text-lg`} onClick={() => exportPng(true)}><Share2 className="mr-1 inline" size={18}/> Share story card</button>
         <button className={`${btnSoft} w-full`} onClick={() => exportPng(false)}><Download className="mr-1 inline" size={17}/> Download PNG</button>
-        <button className={`${btnSoft} w-full`} onClick={exportStory}>📱 Story image (1080×1920)</button>
-        <button className={`${btnSoft} w-full`} onClick={exportBoardJson}>📦 Export this board (JSON backup)</button>
-        <p className="rounded-3xl bg-[var(--bg)] p-4 text-sm text-[var(--muted)]">No account, no cloud — your board lives on this device. Share the image anywhere, or send the JSON so a friend can import your board. Full backup lives in Settings.</p>
+        <button className={`${btnSoft} w-full`} onClick={exportStory}>Story image (1080×1920)</button>
+        <button className={`${btnSoft} w-full`} onClick={exportBoardJson}>Export board backup (JSON)</button>
+        <p className="rounded-3xl bg-[var(--bg)] p-4 text-sm text-[var(--muted)]">Your board is saved locally on this device. Export an image to share it, or save a JSON copy to back it up.</p>
       </div>
     </BottomSheet>
     <EditSheet open={sheet === "edit"} onClose={() => setSheet(null)} item={sel} patchContent={patchContent} />
@@ -401,7 +401,7 @@ function AddSheet({ open, onClose, addItem, openStickers, toast }: { open: boole
     <section className="rounded-3xl border border-[var(--line)] bg-[var(--bg)] p-4">
       <h3 className="font-display text-lg font-bold italic">Wish composer</h3>
       <input aria-label="Wish heading" className={`${inputCls} mt-2`} value={heading} onChange={e => setHeading(e.target.value)} />
-      <textarea aria-label="Your wish" className={`${inputCls} mt-2`} rows={2} value={wish} onChange={e => setWish(e.target.value)} placeholder="Write the wish like it's already happening…" />
+      <textarea aria-label="Your wish" className={`${inputCls} mt-2`} rows={2} value={wish} onChange={e => setWish(e.target.value)} placeholder="Write a note or wish…" />
       <div className="mt-2 flex items-center gap-2" role="group" aria-label="Note paper">
         {PAPERS.map(p => <button key={p.id} aria-label={p.label} aria-pressed={paper === p.id} onClick={() => setPaper(p.id)}
           className={`h-11 w-11 rounded-xl border-2 shadow ${paper === p.id ? "border-[#b5522f]" : "border-white"}`} style={{ background: p.bg }} />)}
@@ -438,7 +438,7 @@ function AddSheet({ open, onClose, addItem, openStickers, toast }: { open: boole
         { heading: goalTitle, category: goalCat, targetDate: goalDate, steps: steps.split("\n").filter(Boolean).slice(0, 5).map(label => ({ id: uid(), label, done: false })) }, 205, 195)}>Pin this goal</button>
     </section>
     <Link href="/generate" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#3d2c1e] font-extrabold text-[#fff8ea]">
-      <Wand2 className="mr-1" size={18}/> Or generate a whole board with OpenUI</Link>
+      <Wand2 className="mr-1" size={18}/> Or use the board builder</Link>
   </BottomSheet>);
 }
 function StickerSheet({ open, onClose, addItem }: { open: boolean; onClose: () => void; addItem: (t: ItemType, c: BoardItem["content"], w?: number, h?: number) => void }) {
@@ -454,7 +454,7 @@ function StickerSheet({ open, onClose, addItem }: { open: boolean; onClose: () =
         className="grid aspect-square place-items-center rounded-2xl bg-[var(--bg)] text-4xl active:scale-90">{e}</button>)}
     </div>
     <button className={`${btnPrimary} mt-4 w-full`} onClick={() => addItem("sticker", { emoji: all[Math.floor(Math.random() * all.length)] }, 72, 72)}>
-      <Shuffle className="mr-1 inline" size={17}/> Surprise me — random sticker</button>
+      <Shuffle className="mr-1 inline" size={17}/> Random sticker</button>
   </BottomSheet>);
 }
 function EditSheet({ open, onClose, item, patchContent }: { open: boolean; onClose: () => void; item?: BoardItem; patchContent: (p: Partial<BoardItem["content"]>) => void }) {
@@ -490,7 +490,7 @@ function EditSheet({ open, onClose, item, patchContent }: { open: boolean; onClo
         {item.type === "goal" && <label className="block text-sm font-extrabold">Steps (one per line)
           <textarea className={`${inputCls} mt-1`} rows={4} value={(item.content.steps ?? []).map(s => s.label).join("\n")}
             onChange={e => updateGoalSteps(e.target.value)} /></label>}
-        <button className={`${btnPrimary} w-full`} onClick={onClose}>Done — auto-saved ✓</button>
+        <button className={`${btnPrimary} w-full`} onClick={onClose}>Done</button>
       </div>)}
   </BottomSheet>);
 }

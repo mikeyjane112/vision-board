@@ -55,7 +55,7 @@ export default function SettingsPage() {
   const performExport = async (json: string) => {
     const how = await downloadOrShare(backupFilename(), json);
     setPendingLargeExport(null);
-    toast(how === "shared" ? "Backup shared 📦 keep it somewhere safe" : `Backup downloaded 📦 ${backupFilename()}`);
+    toast(how === "shared" ? "Backup shared" : `Backup downloaded: ${backupFilename()}`);
   };
   const exportAll = async () => {
     const json = store.exportAll(); const mb = new Blob([json]).size / 1048576;
@@ -78,7 +78,7 @@ export default function SettingsPage() {
         .then(r => {
           toast(r === "native" ? `Daily affirmation moved to ${nextTime} 🔔` : r === "web"
             ? `Affirmation updated for ${nextTime} 🌅`
-            : "Notifications are blocked — your affirmation still shows on Home 🌅");
+            : "Notifications are blocked. Your daily note still appears on Home.");
         });
     }
   };
@@ -94,12 +94,12 @@ export default function SettingsPage() {
   const wipe = async () => { if (confirmText !== "DELETE") { toast("Type DELETE to confirm"); return; }
     await store.wipeAll(); setConfirmText(""); toast("All data deleted from this device"); router.push("/"); };
   return (<main className="mx-auto w-full max-w-xl px-4 pb-36 safe-t">
-    <header className="py-5"><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">your phone, your dreams</p>
+    <header className="py-5"><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">backup & preferences</p>
       <h1 className="font-display text-4xl font-black italic">Settings</h1></header>
 
     <section className="space-y-3 rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-5 card-shadow" aria-label="Backup and restore">
       <h2 className="font-display flex items-center gap-2 text-xl font-bold italic"><Database size={20}/> Backup & restore</h2>
-      <p className="text-sm text-[var(--muted)]">{store.boards.length} board(s) · {store.items.length} pins · {usage}. Photos are embedded in the backup file.</p>
+      <p className="text-sm text-[var(--muted)]">{store.boards.length} board(s), {store.items.length} pins, {usage}. Photos are included in the file.</p>
       <button className={`${btnPrimary} w-full text-lg`} onClick={exportAll}><Download className="mr-1 inline" size={18}/> Export all my data</button>
       {pendingLargeExport && (<div className="rounded-3xl border-2 border-dashed border-[#b5522f] bg-[var(--bg)] p-4" role="group" aria-label="Confirm large backup export">
         <p className="text-sm font-bold">Your backup is {pendingLargeExport.mb.toFixed(1)} MB (photos embedded). Export anyway?</p>
@@ -166,10 +166,9 @@ export default function SettingsPage() {
 
     <section className="mt-4 space-y-3 rounded-[28px] border border-[var(--line)] bg-[var(--surface)] p-5 card-shadow" aria-label="Privacy and danger zone">
       <h2 className="font-display flex items-center gap-2 text-xl font-bold italic"><ShieldCheck size={20}/> Privacy</h2>
-      <p className="text-sm text-[var(--muted)]"><strong className="text-[var(--ink)]">Your dreams stay on your phone.</strong> No account, no backend, no tracking.
-        Boards live in this device&apos;s local storage and work fully offline. The only way data leaves is when <em>you</em> export or share it.</p>
-      <p className="text-sm font-bold">Vision Board v0.1.0 · local-first edition</p>
-      <label className="block text-sm font-extrabold text-red-700 dark:text-red-300">Delete all my data — type DELETE to confirm
+      <p className="text-sm text-[var(--muted)]">Boards live in this device&apos;s local storage and work offline. No account, no server, no tracking. Data only leaves when you export or share it.</p>
+      <p className="text-sm font-bold">Vision Board v0.1.0</p>
+      <label className="block text-sm font-extrabold text-red-700 dark:text-red-300">Delete all data (type DELETE to confirm)
         <input className={`${inputCls} mt-1`} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="DELETE" autoComplete="off" /></label>
       <button className="min-h-12 w-full rounded-full bg-red-600 font-extrabold text-white disabled:opacity-40" disabled={confirmText !== "DELETE"} onClick={wipe}>
         <Trash2 className="mr-1 inline" size={17}/> Delete everything on this device</button>

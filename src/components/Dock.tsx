@@ -48,17 +48,17 @@ export function Dock() {
         {tab(TABS[2])}{tab(TABS[3])}
       </div>
     </nav>
-    <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Create ✨">
+    <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="New board">
       <div className="space-y-2">
         <button className={`${btnSoft} flex w-full items-center gap-3 text-left`} onClick={() => go(createBoard("My new board").id)}>
-          <FilePlus2 size={22}/> <span>Blank board<small className="block font-semibold text-[var(--muted)]">A fresh parchment page</small></span></button>
+          <FilePlus2 size={22}/> <span>Blank board<small className="block font-semibold text-[var(--muted)]">Start from an empty canvas</small></span></button>
         <button className={`${btnSoft} flex w-full items-center gap-3 text-left`} onClick={() => { setCreateOpen(false); router.push("/templates"); }}>
-          <Sparkles size={22}/> <span>From a template<small className="block font-semibold text-[var(--muted)]">Pre-decorated, ready in 30 seconds</small></span></button>
+          <Sparkles size={22}/> <span>From a template<small className="block font-semibold text-[var(--muted)]">Ready-made board layouts</small></span></button>
         <button className="flex min-h-12 w-full items-center gap-3 rounded-full bg-[#3d2c1e] px-4 text-left font-bold text-[#fff8ea]"
           onClick={() => { setCreateOpen(false); router.push("/generate"); }}>
-          <Wand2 size={22}/> <span>AI generate with OpenUI<small className="block font-semibold text-[#e8c9a0]">On-device, works offline</small></span></button>
+          <Wand2 size={22}/> <span>Board builder<small className="block font-semibold text-[#e8c9a0]">Pick your goals, get a layout</small></span></button>
         <button className={`${btnSoft} flex w-full items-center gap-3 text-left`} onClick={() => fileRef.current?.click()}>
-          <Upload size={22}/> <span>Import backup<small className="block font-semibold text-[var(--muted)]">Restore a vision-board-backup JSON</small></span></button>
+          <Upload size={22}/> <span>Import backup<small className="block font-semibold text-[var(--muted)]">Restore from a saved JSON file</small></span></button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Import backup file"
           onChange={e => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} />
         <div className="flex flex-wrap gap-2 pt-2">{TEMPLATES.slice(0, 3).map(t => (

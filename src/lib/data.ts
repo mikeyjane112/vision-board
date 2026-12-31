@@ -27,28 +27,28 @@ export const STICKER_CATEGORIES: Record<string, string[]> = {
   "Funny": ["😎","🤞","🍕","🐸","👑","🚀","🦄","🍩","🎈","🪩"],
 };
 export const IDEAS = [
-  "Wake up in a city I've never lived in", "Run 5K without stopping", "Save my first emergency fund",
-  "Call home every Sunday", "Learn to cook one dish perfectly", "Ship the project I keep postponing",
-  "Read 12 books, slowly", "See the sea at sunrise", "Ask for the raise, calmly",
-  "Make one new friend as an adult", "Sleep before midnight, most nights", "Take the train somewhere beautiful",
-  "Start the thing before I feel ready", "Grow something green and keep it alive", "Dance in my own kitchen weekly",
+  "Move to a new city", "Run a 5K without stopping", "Build an emergency fund",
+  "Call home every Sunday", "Learn to cook one great dish", "Finish the project I keep putting off",
+  "Read 12 books this year", "Watch the sunrise by the water", "Ask for a raise",
+  "Make a new friend", "Get to bed before midnight", "Take a weekend train trip",
+  "Start before everything is perfect", "Keep a few houseplants alive", "Cook dinner for friends more often",
 ];
 export const AFFIRMATIONS = [
-  "Small pins, big year. One wish at a time.",
-  "You don't need the whole map — just the next pin.",
-  "Future you is already grateful you started.",
-  "Make it visible, then make it real.",
-  "Today: one tiny step toward the board.",
-  "Your pace is still progress.",
-  "Pin it like you mean it.",
+  "Steady progress adds up.",
+  "Focus on the next step, not the whole year.",
+  "Keep showing up, even on quiet days.",
+  "Simple plans are easier to stick with.",
+  "Do one small thing today that helps tomorrow.",
+  "Your own pace is fine.",
+  "Write it down so you remember it.",
 ];
 export const SCENES = [
-  { scene: "🌅", caption: "slow mornings", gradient: "linear-gradient(160deg,#f6c177,#e88ca0 60%,#9ccfd8)" },
-  { scene: "🏔️", caption: "higher ground", gradient: "linear-gradient(160deg,#a8c3a0,#5f7f6a 60%,#33523f)" },
-  { scene: "🌊", caption: "salt & light", gradient: "linear-gradient(160deg,#9ccfd8,#4a7fa5 60%,#2c4a6b)" },
-  { scene: "🌸", caption: "in full bloom", gradient: "linear-gradient(160deg,#f7d6e0,#e88ca0 60%,#b5654d)" },
-  { scene: "🏙️", caption: "the big move", gradient: "linear-gradient(160deg,#f2d492,#d98e5f 60%,#7a4a3a)" },
-  { scene: "🌙", caption: "quiet ambition", gradient: "linear-gradient(160deg,#4a4468,#2e2a4a 60%,#17142b)" },
+  { scene: "🌅", caption: "early mornings", gradient: "linear-gradient(160deg,#f6c177,#e88ca0 60%,#9ccfd8)" },
+  { scene: "🏔️", caption: "weekend hike", gradient: "linear-gradient(160deg,#a8c3a0,#5f7f6a 60%,#33523f)" },
+  { scene: "🌊", caption: "by the water", gradient: "linear-gradient(160deg,#9ccfd8,#4a7fa5 60%,#2c4a6b)" },
+  { scene: "🌸", caption: "spring days", gradient: "linear-gradient(160deg,#f7d6e0,#e88ca0 60%,#b5654d)" },
+  { scene: "🏙️", caption: "city lights", gradient: "linear-gradient(160deg,#f2d492,#d98e5f 60%,#7a4a3a)" },
+  { scene: "🌙", caption: "quiet nights", gradient: "linear-gradient(160deg,#4a4468,#2e2a4a 60%,#17142b)" },
 ];
 
 type Seed = [ItemType, Partial<BoardItem["content"]>, number, number, number, number, number];
@@ -63,47 +63,47 @@ const goal = (heading: string, category: string, steps: string[]): Partial<Board
   ({ heading, category, targetDate: "2027-12-31", steps: steps.map((label, i) => ({ id: "s" + i + label.length, label, done: i === 0 })) });
 
 export const TEMPLATES: Template[] = [
-  { id: "reset", title: "2027 Reset", subtitle: "A gentle fresh start", emoji: "🌅", seeds: [
-    ["text", { text: "2027, softly.", font: "serif", size: 34, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -2],
+  { id: "reset", title: "2027 Reset", subtitle: "Fresh start for the year", emoji: "🌅", seeds: [
+    ["text", { text: "2027 plans", font: "serif", size: 34, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -2],
     ["image", { ...SCENES[0] }, 24, 140, 160, 190, -4],
-    ["sticky", { heading: "This year I…", text: "choose slow mornings, brave emails, and people who feel like home.", paper: "rose" }, 205, 150, 150, 150, 3],
-    ["goal", goal("Move my body daily", "Health", ["Walk after dinner", "2 workouts a week", "Sleep by 11"]), 30, 370, 190, 170, 2],
+    ["sticky", { heading: "This year", text: "Better mornings, fewer distractions, more time with good people.", paper: "rose" }, 205, 150, 150, 150, 3],
+    ["goal", goal("Move every day", "Health", ["Walk after dinner", "2 workouts a week", "Sleep by 11"]), 30, 370, 190, 170, 2],
     ["sticker", { emoji: "✨" }, 300, 340, 64, 64, 8],
-    ["text", { text: "“begin again, kindly.”", font: "hand", size: 22, color: "#8a4b2f", align: "center" }, 90, 570, 220, 50, -1],
+    ["text", { text: "One step at a time.", font: "hand", size: 22, color: "#8a4b2f", align: "center" }, 90, 570, 220, 50, -1],
   ]},
-  { id: "career", title: "Career Leap", subtitle: "Ship, shine, get paid", emoji: "🚀", seeds: [
-    ["text", { text: "The Leap Year", font: "serif", size: 32, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -1],
-    ["goal", goal("Land the role / launch it", "Career", ["Portfolio refresh", "10 applications", "Mock interviews"]), 24, 150, 200, 180, -2],
+  { id: "career", title: "Career Leap", subtitle: "Work and growth goals", emoji: "🚀", seeds: [
+    ["text", { text: "Next Chapter", font: "serif", size: 32, color: "#3d2c1e", align: "center" }, 70, 60, 240, 60, -1],
+    ["goal", goal("Land the next role", "Career", ["Update portfolio", "Send 10 applications", "Practice interviews"]), 24, 150, 200, 180, -2],
     ["image", { ...SCENES[4] }, 235, 145, 140, 170, 4],
-    ["sticky", { heading: "Remember", text: "Done beats perfect. Ship on Fridays.", paper: "honey" }, 40, 370, 160, 140, 2],
+    ["sticky", { heading: "Reminder", text: "Finished beats perfect. Keep shipping.", paper: "honey" }, 40, 370, 160, 140, 2],
     ["sticker", { emoji: "🎯" }, 280, 360, 64, 64, -6],
   ]},
-  { id: "money", title: "Money, Calmly", subtitle: "Save without shrinking", emoji: "🌱", seeds: [
-    ["text", { text: "Rich in calm", font: "serif", size: 32, color: "#33402a", align: "center" }, 70, 60, 240, 60, 1],
-    ["goal", goal("Emergency fund", "Money", ["Open separate account", "Auto-save on payday", "3 months covered"]), 30, 150, 200, 180, -2],
-    ["sticky", { heading: "Rule", text: "Pay future-me first. Then enjoy the rest, guilt-free.", paper: "sage" }, 235, 160, 145, 150, 3],
+  { id: "money", title: "Savings Plan", subtitle: "Steady money habits", emoji: "🌱", seeds: [
+    ["text", { text: "Savings Plan", font: "serif", size: 32, color: "#33402a", align: "center" }, 70, 60, 240, 60, 1],
+    ["goal", goal("Emergency fund", "Money", ["Open separate account", "Auto-save on payday", "Cover 3 months"]), 30, 150, 200, 180, -2],
+    ["sticky", { heading: "Rule", text: "Save on payday first, then spend comfortably.", paper: "sage" }, 235, 160, 145, 150, 3],
     ["image", { ...SCENES[1] }, 60, 380, 170, 190, -3],
     ["sticker", { emoji: "🍀" }, 300, 420, 64, 64, 6],
   ]},
-  { id: "health", title: "Strong & Soft", subtitle: "Health that feels kind", emoji: "💪", seeds: [
-    ["text", { text: "Strong & soft", font: "serif", size: 32, color: "#5a2e2a", align: "center" }, 70, 60, 240, 60, -2],
+  { id: "health", title: "Health & Energy", subtitle: "Daily fitness habits", emoji: "💪", seeds: [
+    ["text", { text: "Feel better", font: "serif", size: 32, color: "#5a2e2a", align: "center" }, 70, 60, 240, 60, -2],
     ["image", { ...SCENES[2] }, 24, 145, 165, 195, -4],
-    ["goal", goal("5K without stopping", "Health", ["Week 1: walk-run", "Week 4: 3K", "Race day"]), 210, 155, 175, 170, 2],
-    ["sticky", { heading: "Non-negotiables", text: "Sleep. Sunlight. Protein. Kind self-talk.", paper: "rose" }, 60, 390, 180, 140, 1],
+    ["goal", goal("Run a 5K", "Health", ["Week 1: walk and jog", "Week 4: reach 3K", "Run the full 5K"]), 210, 155, 175, 170, 2],
+    ["sticky", { heading: "Basics", text: "Good sleep, morning sunlight, steady meals.", paper: "rose" }, 60, 390, 180, 140, 1],
     ["sticker", { emoji: "🧘" }, 300, 400, 64, 64, -5],
   ]},
-  { id: "travel", title: "Wander List", subtitle: "Places that call you", emoji: "✈️", seeds: [
-    ["text", { text: "Go see it", font: "serif", size: 34, color: "#2c3e55", align: "center" }, 80, 60, 220, 60, -1],
+  { id: "travel", title: "Travel List", subtitle: "Places to visit next", emoji: "✈️", seeds: [
+    ["text", { text: "Places to go", font: "serif", size: 34, color: "#2c3e55", align: "center" }, 80, 60, 220, 60, -1],
     ["image", { ...SCENES[2] }, 24, 140, 170, 200, -4],
     ["image", { ...SCENES[1] }, 210, 150, 160, 190, 3],
-    ["sticky", { heading: "First trip", text: "Book the train. Pack light. Sunrise somewhere new.", paper: "denim" }, 70, 390, 190, 140, -2],
+    ["sticky", { heading: "First trip", text: "Pick the dates, book the train, pack light.", paper: "denim" }, 70, 390, 190, 140, -2],
     ["sticker", { emoji: "🧭" }, 310, 380, 64, 64, 7],
   ]},
-  { id: "love", title: "Love & Home", subtitle: "People, place, peace", emoji: "🏠", seeds: [
-    ["text", { text: "Home is a feeling", font: "serif", size: 30, color: "#5a2e2a", align: "center" }, 55, 60, 270, 60, 1],
+  { id: "love", title: "Home & Friends", subtitle: "Time with people you care about", emoji: "🏠", seeds: [
+    ["text", { text: "Home & friends", font: "serif", size: 30, color: "#5a2e2a", align: "center" }, 55, 60, 270, 60, 1],
     ["image", { ...SCENES[3] }, 30, 150, 165, 195, -3],
-    ["sticky", { heading: "More of", text: "Long dinners, slow Sundays, saying the kind thing out loud.", paper: "rose" }, 215, 160, 155, 155, 3],
-    ["goal", goal("Host people monthly", "Love", ["Pick a date", "Simple menu", "Phones away"]), 55, 395, 195, 165, -1],
+    ["sticky", { heading: "More of", text: "Long dinners, easy Sundays, checking in often.", paper: "rose" }, 215, 160, 155, 155, 3],
+    ["goal", goal("Host dinner monthly", "Love", ["Pick a date", "Keep the menu simple", "Put phones away"]), 55, 395, 195, 165, -1],
     ["sticker", { emoji: "🕯️" }, 305, 420, 64, 64, -6],
   ]},
 ];
@@ -115,6 +115,6 @@ export function boardFromTemplate(t: Template): { board: Board; items: BoardItem
 }
 export function seedDemo(): { board: Board; items: BoardItem[] } {
   const { board, items } = boardFromTemplate(TEMPLATES[0]);
-  board.title = "My 2027"; board.subtitle = "Pin the life you're becoming";
+  board.title = "My 2027"; board.subtitle = "Plans for the year ahead";
   return { board, items };
 }

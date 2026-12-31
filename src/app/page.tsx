@@ -18,11 +18,11 @@ export default function Home() {
   const affirmation = AFFIRMATIONS[new Date().getDate() % AFFIRMATIONS.length];
   const filtered = useMemo(() => boards.filter(b => b.title.toLowerCase().includes(q.toLowerCase())), [boards, q]);
   const menuBoard = boards.find(b => b.id === menuId);
-  const startTemplate = (t: typeof TEMPLATES[number]) => { const { board, items: its } = boardFromTemplate(t); addBoardWithItems(board, its); toast(`${t.emoji} ${t.title} pinned — make it yours`); router.push(`/board?id=${board.id}`); };
+  const startTemplate = (t: typeof TEMPLATES[number]) => { const { board, items: its } = boardFromTemplate(t); addBoardWithItems(board, its); toast(`${t.title} added`); router.push(`/board?id=${board.id}`); };
 
   return (<main className="mx-auto w-full max-w-5xl px-4 pb-36 safe-t">
     <header className="flex items-center justify-between py-4">
-      <div><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">est. today · your year</p>
+      <div><p className="font-type text-[11px] uppercase tracking-[.25em] text-[#8a5a32] dark:text-[#e8c9a0]">your boards</p>
       <h1 className="font-display text-3xl font-black italic">Vision Board</h1></div>
       <div className="flex gap-2">
         <Link href="/goals" aria-label="Goals dashboard" className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)]"><Target size={20}/></Link>
@@ -32,20 +32,20 @@ export default function Home() {
 
     <section className="relative overflow-hidden rounded-[28px] bg-[#3d2c1e] p-6 text-[#fff8ea] card-shadow">
       <span className="washi" aria-hidden />
-      <p className="font-type text-[11px] uppercase tracking-[.25em] text-[#e8c9a0]">today&apos;s affirmation</p>
-      <h2 className="font-display mt-2 text-[32px] font-black italic leading-[1.05]">Pin the life<br/>you&apos;re becoming.</h2>
-      <p className="mt-3 max-w-sm text-[15px] text-[#f0dfc2]">{affirmation} Start from a template, generate one with AI, or pin your first wish — it takes 30 seconds.</p>
+      <p className="font-type text-[11px] uppercase tracking-[.25em] text-[#e8c9a0]">daily note</p>
+      <h2 className="font-display mt-2 text-[32px] font-black italic leading-[1.05]">Keep what matters<br/>in sight.</h2>
+      <p className="mt-3 max-w-sm text-[15px] text-[#f0dfc2]">{affirmation} Start from a template, use the board builder, or create a blank page.</p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <button className={btnPrimary} onClick={() => setShowTemplates(true)}><LayoutGrid className="mr-1 inline" size={18}/> Start from a template</button>
-        <Link href="/generate" className="inline-flex min-h-12 items-center rounded-full bg-[#fff8ea] px-5 font-extrabold text-[#3d2c1e]"><Wand2 className="mr-1" size={18}/> Generate my board</Link>
+        <button className={btnPrimary} onClick={() => setShowTemplates(true)}><LayoutGrid className="mr-1 inline" size={18}/> Pick a template</button>
+        <Link href="/generate" className="inline-flex min-h-12 items-center rounded-full bg-[#fff8ea] px-5 font-extrabold text-[#3d2c1e]"><Wand2 className="mr-1" size={18}/> Build a layout</Link>
       </div>
       <div aria-hidden className="pointer-events-none absolute -right-4 top-6 rotate-12 text-6xl">🌅</div>
       <div aria-hidden className="pointer-events-none absolute bottom-4 right-16 -rotate-12 text-4xl">✨</div>
     </section>
 
     <section aria-label="Templates" className="mt-7">
-      <div className="flex items-end justify-between"><h2 className="font-display text-2xl font-bold italic">Start in 30 seconds</h2>
-      <span className="font-hand text-xl text-[#b5522f] dark:text-[#e8a07a]">pick a vibe ↓</span></div>
+      <div className="flex items-end justify-between"><h2 className="font-display text-2xl font-bold italic">Templates</h2>
+      <Link href="/templates" className="text-sm font-bold text-[#b5522f] underline dark:text-[#e8a07a]">Browse all →</Link></div>
       <div className="no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2">
         {TEMPLATES.map(t => (<button key={t.id} onClick={() => startTemplate(t)} className="w-36 shrink-0 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left card-shadow active:scale-[.98]">
           <span className="text-4xl" aria-hidden>{t.emoji}</span>
@@ -61,8 +61,8 @@ export default function Home() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search boards…" className="min-h-12 w-full bg-transparent outline-none" /></label>
       {!loaded ? <div className="mt-4 grid grid-cols-2 gap-3" aria-label="Loading boards">{[1,2,3,4].map(i => <div key={i} className="aspect-[3/4] animate-pulse rounded-3xl bg-[var(--surface)]" />)}</div>
       : filtered.length === 0 ? (<div className="mt-4 rounded-3xl border-2 border-dashed border-[var(--line)] bg-[var(--surface)] p-8 text-center">
-          <p className="text-5xl" aria-hidden>📌</p><h3 className="font-display mt-2 text-xl font-bold italic">{q ? "No boards match that" : "Your first board awaits"}</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">A blank page, but make it a scrapbook.</p>
+          <p className="text-5xl" aria-hidden>📌</p><h3 className="font-display mt-2 text-xl font-bold italic">{q ? "No boards match that" : "No boards yet"}</h3>
+          <p className="mt-1 text-sm text-[var(--muted)]">Start with a template or a blank canvas.</p>
           <button className={`${btnPrimary} mt-4`} onClick={() => setShowTemplates(true)}>Choose a template</button></div>)
       : (<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map(b => { const its = itemsFor(items, b.id); const bg = boardBgStyle(b.background);
@@ -83,7 +83,7 @@ export default function Home() {
     </section>
 
 
-    <BottomSheet open={showTemplates} onClose={() => setShowTemplates(false)} title="Pick your starting vibe">
+    <BottomSheet open={showTemplates} onClose={() => setShowTemplates(false)} title="Choose a template">
       <div className="grid grid-cols-2 gap-3">{TEMPLATES.map(t => (
         <button key={t.id} onClick={() => startTemplate(t)} className="rounded-3xl border border-[var(--line)] bg-[var(--bg)] p-4 text-left active:scale-[.98]">
           <span className="text-4xl">{t.emoji}</span><span className="font-display mt-1 block text-lg font-bold italic">{t.title}</span>
@@ -95,10 +95,10 @@ export default function Home() {
     <BottomSheet open={!!menuBoard} onClose={() => setMenuId(null)} title={menuBoard?.title ?? "Board"}>
       {menuBoard && <div className="space-y-3">
         <label className="block text-sm font-bold">Board name<input className={`${inputCls} mt-1`} value={rename} onChange={e => setRename(e.target.value)} /></label>
-        <button className={`${btnPrimary} w-full`} onClick={() => { renameBoard(menuBoard.id, rename); setMenuId(null); toast("Renamed ✏️"); }}><Pencil className="mr-1 inline" size={17}/> Save name</button>
-        <button className={`${btnSoft} w-full`} onClick={() => { duplicateBoard(menuBoard.id); setMenuId(null); toast("Duplicated 📋"); }}><Copy className="mr-1 inline" size={17}/> Duplicate board</button>
+        <button className={`${btnPrimary} w-full`} onClick={() => { renameBoard(menuBoard.id, rename); setMenuId(null); toast("Renamed"); }}><Pencil className="mr-1 inline" size={17}/> Save name</button>
+        <button className={`${btnSoft} w-full`} onClick={() => { duplicateBoard(menuBoard.id); setMenuId(null); toast("Duplicated"); }}><Copy className="mr-1 inline" size={17}/> Duplicate board</button>
         <button className="min-h-12 w-full rounded-full bg-red-50 font-bold text-red-700 dark:border dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-200" onClick={() => { deleteBoard(menuBoard.id); setMenuId(null); toast("Board deleted", "Undo", undoDelete); }}><Trash2 className="mr-1 inline" size={17}/> Delete board</button>
-        <p className="flex items-center gap-1 text-center text-xs text-[var(--muted)]"><Sparkles size={14}/> Your dreams stay on your phone — no account, no cloud.</p>
+        <p className="flex items-center gap-1 text-center text-xs text-[var(--muted)]"><Sparkles size={14}/> Saved locally on this device. No account needed.</p>
       </div>}
     </BottomSheet>
   </main>);

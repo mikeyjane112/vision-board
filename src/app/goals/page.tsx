@@ -11,14 +11,14 @@ export default function GoalsPage() {
     <header className="flex items-center gap-3 py-4">
       <Link href="/" aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line)]"><ArrowLeft size={20}/></Link>
       <div><h1 className="font-display text-3xl font-black italic">Goals dashboard</h1>
-      <p className="text-sm text-[var(--muted)]">Every goal card, across every board.</p></div></header>
+      <p className="text-sm text-[var(--muted)]">Every goal card across your boards.</p></div></header>
     <section className="rounded-[28px] bg-[#3d2c1e] p-6 text-center text-[#fff8ea] card-shadow">
       <Target className="mx-auto" size={28}/><p className="font-display mt-1 text-5xl font-black italic">{overall}%</p>
-      <p className="text-sm text-[#f0dfc2]">of the way there, across {goals.length} goal{goals.length === 1 ? "" : "s"}. Small steps count double.</p></section>
+      <p className="text-sm text-[#f0dfc2]">complete across {goals.length} goal{goals.length === 1 ? "" : "s"}.</p></section>
     {!loaded ? <div className="mt-4 h-40 animate-pulse rounded-3xl bg-[var(--surface)]" />
     : goals.length === 0 ? <div className="mt-4 rounded-3xl border-2 border-dashed border-[var(--line)] bg-[var(--surface)] p-8 text-center">
-        <p className="text-5xl">🎯</p><h2 className="font-display mt-2 text-xl font-bold italic">No goal cards yet</h2>
-        <p className="text-sm text-[var(--muted)]">Open a board, tap Add, and pin a goal with tiny steps.</p></div>
+        <p className="text-5xl">🎯</p><h2 className="font-display mt-2 text-xl font-bold italic">No goals yet</h2>
+        <p className="text-sm text-[var(--muted)]">Open a board and add a goal with a few small steps.</p></div>
     : <ul className="mt-4 space-y-3">{goals.map(g => { const pct = goalProgress(g.content.steps);
         const board = boards.find(b => b.id === g.boardId);
         return (<li key={g.id} className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 card-shadow">

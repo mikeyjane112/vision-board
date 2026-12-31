@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 test("create board → add wish → move → export sheet (iPhone 14)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Pin the life")).toBeVisible();
+  await expect(page.getByText("Plans for the year ahead")).toBeVisible();
   await page.getByRole("button", { name: /Career Leap/ }).first().click();
   await expect(page.getByText(/wishes/)).toBeVisible();
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Your wish").fill("Ship it and celebrate");
   await page.getByRole("button", { name: /Paste this wish/ }).click();
-  await expect(page.getByText(/Pinned/)).toBeVisible();
+  await expect(page.getByText(/Added/)).toBeVisible();
   const pin = page.getByRole("button", { name: /sticky item/ }).last();
   const box = await pin.boundingBox();
   if (box) { await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down();
@@ -15,8 +15,8 @@ test("create board → add wish → move → export sheet (iPhone 14)", async ({
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByRole("button", { name: /Download PNG/ })).toBeVisible();
 });
-test("OpenUI generator produces a board", async ({ page }) => {
+test("board builder produces a board", async ({ page }) => {
   await page.goto("/generate");
-  await page.getByRole("button", { name: /Generate my board/ }).click();
-  await expect(page.getByRole("button", { name: /Pin it as my board/ })).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: /Build layout/ }).click();
+  await expect(page.getByRole("button", { name: /Use this board/ })).toBeVisible({ timeout: 15000 });
 });

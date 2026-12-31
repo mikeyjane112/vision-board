@@ -7,11 +7,11 @@ const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const caveat = Caveat({ subsets: ["latin"], variable: "--font-hand" });
 const elite = Special_Elite({ subsets: ["latin"], weight: "400", variable: "--font-type" });
 export const metadata: Metadata = {
-  title: { default: "Vision Board — Pin the life you're becoming", template: "%s · Vision Board" },
-  description: "A warm, mobile-first vision board: pin wishes, photos, goals and stickers, then share your year with the world.",
+  title: { default: "Vision Board", template: "%s · Vision Board" },
+  description: "A simple, offline-first vision board for notes, photos, goals, and stickers. Everything stays on your device.",
   manifest: "/manifest.webmanifest",
-  openGraph: { title: "Vision Board — Pin the life you're becoming", description: "Pin wishes, photos and goals. Share your year.", type: "website" },
-  twitter: { card: "summary_large_image", title: "Vision Board", description: "Pin the life you're becoming." },
+  openGraph: { title: "Vision Board", description: "Keep your notes, photos, and goals in one place.", type: "website" },
+  twitter: { card: "summary_large_image", title: "Vision Board", description: "Notes, photos, and goals in one simple board." },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Vision Board" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fbf3e2" };
