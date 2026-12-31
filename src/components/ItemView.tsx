@@ -11,14 +11,14 @@ export function ItemView({ item, onToggleStep }: { item: BoardItem; onToggleStep
   if (item.type === "image") {
     const safeSrc = c.src && isSafeImageUrl(c.src) ? c.src : null;
     return (
-    <figure className="relative h-full w-full rounded-md bg-[#fffdf6] p-2 pb-7 card-shadow">
-      <span className="washi" aria-hidden />
-      {safeSrc ? // eslint-disable-next-line @next/next/no-img-element
-        <img src={safeSrc} alt={c.alt ?? c.caption ?? "Vision photo"} className="h-full w-full rounded-sm object-cover" draggable={false} />
-      : <div className="grid h-full w-full place-items-center rounded-sm text-6xl" style={{ background: c.gradient ?? "linear-gradient(160deg,#f6c177,#e88ca0)" }} aria-label={c.caption}>{c.scene ?? "🌅"}</div>}
-      <figcaption className="font-hand absolute inset-x-0 bottom-0.5 text-center text-lg leading-6 text-[#5a4632]">{c.caption ?? ""}</figcaption>
-      {c.loved && <Heart className="absolute right-2 top-2 fill-[#b5522f] text-[#b5522f]" size={20} aria-label="Loved" />}
-    </figure>);
+      <figure className="relative h-full w-full rounded-md bg-[#fffdf6] p-2 pb-7 card-shadow">
+        <span className="washi" aria-hidden />
+        {safeSrc ? // eslint-disable-next-line @next/next/no-img-element
+          <img src={safeSrc} alt={c.alt ?? c.caption ?? "Vision photo"} className="h-full w-full rounded-sm object-cover" draggable={false} />
+          : <div className="grid h-full w-full place-items-center rounded-sm text-6xl" style={{ background: c.gradient ?? "linear-gradient(160deg,#f6c177,#e88ca0)" }} aria-label={c.caption}>{c.scene ?? "🌅"}</div>}
+        <figcaption className="font-hand absolute inset-x-0 bottom-0.5 text-center text-lg leading-6 text-[#5a4632]">{c.caption ?? ""}</figcaption>
+        {c.loved && <Heart className="absolute right-2 top-2 fill-[#b5522f] text-[#b5522f]" size={20} aria-label="Loved" />}
+      </figure>);
   }
   if (item.type === "sticky") {
     const paper = PAPERS.find(p => p.id === c.paper) ?? PAPERS[0];
@@ -40,17 +40,27 @@ export function ItemView({ item, onToggleStep }: { item: BoardItem; onToggleStep
       <p className="mt-1 text-xs font-bold text-[#6f5b45]">{pct}% there</p>
       <ul className="mt-1 space-y-1">
         {(c.steps ?? []).map(s => (
-          <li key={s.id}><button disabled={!onToggleStep} onClick={e => { e.stopPropagation(); onToggleStep?.(s.id); }}
-            aria-pressed={s.done} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] font-semibold">
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${s.done ? "border-[#7d8f69] bg-[#7d8f69] text-white" : "border-[#c49a6c] bg-white"}`}>{s.done ? "✓" : ""}</span>
-            <span className={s.done ? "line-through opacity-60" : ""}>{s.label}</span></button></li>))}
+        <li key={s.id}>
+          {onToggleStep ? (
+            <button type="button" onClick={e => { e.stopPropagation(); onToggleStep(s.id); }}
+              aria-pressed={s.done} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] font-semibold">
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${s.done ? "border-[#7d8f69] bg-[#7d8f69] text-white" : "border-[#c49a6c] bg-white"}`}>{s.done ? "✓" : ""}</span>
+              <span className={s.done ? "line-through opacity-60" : ""}>{s.label}</span>
+            </button>
+          ) : (
+            <div className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] font-semibold">
+              <span aria-hidden className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 ${s.done ? "border-[#7d8f69] bg-[#7d8f69] text-white" : "border-[#c49a6c] bg-white"}`}>{s.done ? "✓" : ""}</span>
+              <span className={s.done ? "line-through opacity-60" : ""}>{s.label}</span>
+            </div>
+          )}
+        </li>))}
       </ul></article>);
   }
   const fontCls = c.font === "hand" ? "font-hand" : c.font === "type" ? "font-type uppercase tracking-wide" : c.font === "sans" ? "" : "font-display italic";
   return <div className={`grid h-full w-full place-items-center px-2 text-center font-bold leading-tight ${fontCls}`}
     style={{ fontSize: c.size ?? 26, color: c.color ?? "#3d2c1e", textAlign: c.align ?? "center" }}>{c.text}</div>;
 }
-export function boardBgStyle(bg: {kind:string;value:string}): { className: string; style?: React.CSSProperties } {
+export function boardBgStyle(bg: { kind: string; value: string }): { className: string; style?: React.CSSProperties } {
   if (bg.kind === "image") {
     if (!isSafeImageUrl(bg.value)) return { className: "board-paper" };
     const escaped = bg.value.replace(/(["\\])/g, "\\$1");

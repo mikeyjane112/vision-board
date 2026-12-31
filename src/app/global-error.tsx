@@ -83,6 +83,7 @@ export default function GlobalError({
             >
               Try again
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- intentional hard reload after root layout crash */}
             <a
               href="/"
               style={{
